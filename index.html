@@ -28,7 +28,7 @@
   html{background:var(--space);color:var(--light)}
   body{font-family:"Newsreader",Georgia,serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;
        background:radial-gradient(ellipse 70% 60% at 55% 45%,#0d0e13 0%,var(--space) 70%) fixed}
-  .track{height:380vh}
+  .track{height:280vh}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   .tint{position:fixed;inset:0;pointer-events:none;opacity:0}
   .tint.cold{background:radial-gradient(ellipse 75% 55% at 45% 50%,rgba(84,112,160,.2),transparent 70%)}
@@ -37,7 +37,7 @@
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 
   .ringtext{position:fixed;left:50%;top:var(--ring-y);transform:translate(-50%,-50%);pointer-events:none;text-align:center}
-  .mark{font-family:"Unbounded",sans-serif;font-weight:200;font-size:max(13px,3.4vmin);letter-spacing:.44em;margin-right:-.44em;line-height:1;color:var(--light);
+  .mark{font-family:"Unbounded",sans-serif;font-weight:200;font-size:max(13px,3.4vmin);letter-spacing:.24em;margin-right:-.24em;line-height:1;color:var(--light);
         background:linear-gradient(100deg,var(--light) 0 40%,#ffcf96 50%,var(--light) 60% 100%) 0 0/300% 100% no-repeat;
         -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
   #hero .mark{opacity:0;animation:converge 3s 1.6s cubic-bezier(.16,.8,.2,1) forwards, glint 3.2s 4.1s cubic-bezier(.45,0,.3,1) forwards}
@@ -79,7 +79,7 @@
   .rail li.on::after{width:1.8rem;background:var(--ember)}
 
   @keyframes appear{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}
-  @keyframes converge{from{opacity:0;letter-spacing:1.3em;margin-right:-1.3em;filter:blur(10px)}to{opacity:1;letter-spacing:.44em;margin-right:-.44em;filter:none}}
+  @keyframes converge{from{opacity:0;letter-spacing:.9em;margin-right:-.9em;filter:blur(10px)}to{opacity:1;letter-spacing:.24em;margin-right:-.24em;filter:none}}
   @keyframes fall{to{top:100%}}
   @keyframes glint{from{background-position:100% 0}to{background-position:0 0}}
 
@@ -87,6 +87,7 @@
     :root{--ring-r:39vmin}
     .mark{font-size:max(13px,4.4vmin)}
     .rail{display:none}
+    .track{height:240vh}
     .story{top:64%}
     .sys li{font-size:.62rem;letter-spacing:0}
   }
