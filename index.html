@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200;300&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200;300&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
 <style>
   :root{
     --space:#070614;       /* indigo ink of deep space */
@@ -42,9 +42,6 @@
   /* the name, held inside the void */
   .core{position:fixed;left:50%;top:var(--ring-y);transform:translate(-50%,-50%);
         display:flex;flex-direction:column;align-items:center;gap:2.4vmin;pointer-events:none;text-align:center}
-  .glyph{font-family:"Tiro Devanagari Sanskrit",serif;font-size:max(12px,2.1vmin);color:var(--ember);
-         letter-spacing:.12em;opacity:0;animation:appear 2.2s 2.1s cubic-bezier(.2,.6,.2,1) forwards;
-         text-shadow:0 0 1.2em rgba(255,179,92,.55)}
   h1{font-family:"Unbounded",sans-serif;font-weight:200;font-size:max(13px,3.6vmin);
      letter-spacing:.42em;margin-right:-.42em;line-height:1;color:var(--corona);
      text-shadow:0 0 .6em rgba(143,184,255,.45),0 0 2.2em rgba(108,75,255,.35);
@@ -58,14 +55,13 @@
         font-size:clamp(1.02rem,1.05rem + .35vw,1.38rem);line-height:1.55;color:var(--quiet);
         font-variation-settings:"opsz" 24;text-wrap:balance;opacity:0;animation:appear 2.6s 3.3s ease forwards}
 
-  .edge{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;
+  .edge{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;
         padding:0 clamp(1.25rem,3vw,2.5rem) max(1.4rem,env(safe-area-inset-bottom));
         font-size:.95rem;opacity:0;animation:appear 2s 4.2s ease forwards}
-  .edge a,.edge button{font:inherit;color:rgba(244,241,255,.52);background:none;border:0;cursor:pointer;
+  .edge a{font:inherit;color:rgba(244,241,255,.52);background:none;border:0;cursor:pointer;
         text-decoration:none;padding:.5rem 0;border-bottom:1px solid rgba(244,241,255,.14);transition:color .5s,border-color .5s}
-  .edge a:hover,.edge button:hover{color:var(--corona);border-color:rgba(255,179,92,.6)}
-  .edge a:focus-visible,.edge button:focus-visible{outline:1px solid var(--ember);outline-offset:6px;color:var(--corona)}
-  .edge button[aria-pressed="true"]{color:var(--corona);border-color:rgba(255,179,92,.6)}
+  .edge a:hover{color:var(--corona);border-color:rgba(255,179,92,.6)}
+  .edge a:focus-visible{outline:1px solid var(--ember);outline-offset:6px;color:var(--corona)}
 
   @keyframes appear{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
   @keyframes converge{from{opacity:0;letter-spacing:1.4em;margin-right:-1.4em;filter:blur(10px)}to{opacity:1;letter-spacing:.42em;margin-right:-.42em;filter:none}}
@@ -77,7 +73,7 @@
     .line{top:calc(var(--ring-y) + var(--ring-r) + 3rem)}
   }
   @media (prefers-reduced-motion:reduce){
-    .glyph,h1,.line,.edge{animation:none;opacity:1}
+    h1,.line,.edge{animation:none;opacity:1}
   }
 </style>
 </head>
@@ -87,7 +83,6 @@
 
   <main>
     <div class="core" id="core">
-      <p class="glyph" lang="sa">कल्पान्तर</p>
       <h1>KALPANTARA</h1>
     </div>
     <p class="line">The stillness between two ages of the cosmos, when what comes next is already taking shape.</p>
@@ -95,7 +90,6 @@
 
   <div class="edge">
     <a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a>
-    <button type="button" id="sound" aria-pressed="false">Sound off</button>
   </div>
 
 <script id="frag" type="x-shader/x-fragment">
@@ -327,49 +321,12 @@ void main(){
     arcs.push({tree:jag(sx,sy,ex,ey,reach*.42,0), life:1});
     if (Math.random()<.5) setTimeout(()=>arcs.push({tree:jag(sx,sy,ex+(Math.random()-.5)*30,ey+(Math.random()-.5)*30,reach*.38,0),life:.75}), 70+Math.random()*60);
     core.classList.remove('jolt'); void core.offsetWidth; core.classList.add('jolt');
-    thunder(.35+Math.random()*.6);
   }
 
   if (!reduce) addEventListener('pointerdown', e => {
-    if (e.target.closest('a,button')) return;
+    if (e.target.closest('a')) return;
     const [fx,fy]=toField(e.clientX,e.clientY);
     strike(Math.atan2(fy-C[1], fx-C[0]), true);
-  });
-
-  // ---------- sound (off until asked for) ----------
-  let ac=null, master=null, soundOn=false;
-  const btn=document.getElementById('sound');
-  function buildAudio(){
-    ac=new (window.AudioContext||window.webkitAudioContext)();
-    master=ac.createGain(); master.gain.value=0; master.connect(ac.destination);
-    const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=320; lp.Q.value=.8; lp.connect(master);
-    [[55,.22,'sine'],[55.35,.2,'sine'],[82.4,.09,'triangle'],[110.2,.035,'sine'],[164.8,.018,'sine']].forEach(([f,g,t])=>{
-      const o=ac.createOscillator(); o.type=t; o.frequency.value=f;
-      const gn=ac.createGain(); gn.gain.value=g; o.connect(gn).connect(lp); o.start();
-    });
-    const lfo=ac.createOscillator(); lfo.frequency.value=.06;
-    const lg=ac.createGain(); lg.gain.value=140; lfo.connect(lg).connect(lp.frequency); lfo.start();
-  }
-  function noiseBuf(sec){
-    const b=ac.createBuffer(1,ac.sampleRate*sec,ac.sampleRate), d=b.getChannelData(0);
-    let last=0; for(let i=0;i<d.length;i++){ const w=Math.random()*2-1; last=(last+.02*w)/1.02; d[i]=last*3.5; }
-    return b;
-  }
-  function thunder(delay){
-    if(!soundOn||!ac) return;
-    const t=ac.currentTime+delay;
-    const src=ac.createBufferSource(); src.buffer=noiseBuf(5);
-    const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(900,t); f.frequency.exponentialRampToValueAtTime(90,t+2.5);
-    const g=ac.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.9,t+.06);
-    g.gain.exponentialRampToValueAtTime(.35,t+.6); g.gain.linearRampToValueAtTime(.55,t+.9); g.gain.exponentialRampToValueAtTime(.001,t+4.6);
-    src.connect(f).connect(g).connect(ac.destination); src.start(t); src.stop(t+5);
-  }
-  btn.addEventListener('click', async () => {
-    soundOn=!soundOn;
-    if(soundOn){ if(!ac) buildAudio(); await ac.resume(); master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(.55,ac.currentTime,.8); }
-    else if(ac){ master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(0,ac.currentTime,.3); }
-    btn.textContent = soundOn ? 'Sound on' : 'Sound off';
-    btn.setAttribute('aria-pressed', soundOn);
   });
 
   // ---------- render ----------
