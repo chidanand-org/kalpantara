@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kalpantara</title>
-<meta name="description" content="Kalpantara helps businesses cross into the age of AI.">
+<meta name="description" content="Kalpantara transforms how businesses work, making it seamless, so they can grow without limits.">
 <meta name="theme-color" content="#06070a">
 <meta property="og:title" content="Kalpantara">
-<meta property="og:description" content="Between one age and the next. We help businesses cross into the age of AI.">
+<meta property="og:description" content="Between one age and the next. We transform how businesses work, so they can grow without limits.">
 <meta property="og:url" content="https://kalpantara.com/">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -45,7 +45,7 @@
   .under{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--ring-y) + var(--ring-r) + max(2.4rem,5vmin));
          width:min(36ch,86vw);text-align:center;font-style:italic;font-weight:300;
          font-size:clamp(1.02rem,1rem + .35vw,1.3rem);line-height:1.55;color:var(--quiet);text-wrap:balance}
-  #hero .under{color:rgba(239,236,230,.82);opacity:0;animation:appear 2.4s 3.1s ease forwards}
+  #hero .under{width:min(58ch,88vw);color:rgba(239,236,230,.82);opacity:0;animation:appear 2.4s 3.1s ease forwards}
   .contact{position:fixed;left:0;right:0;bottom:max(1.6rem,env(safe-area-inset-bottom));display:flex;justify-content:center}
   .contact a{font-size:.95rem;color:var(--quiet);text-decoration:none;padding:.4rem 0;border-bottom:1px solid var(--faint);transition:color .4s,border-color .4s}
   .contact a:hover{color:var(--light);border-color:var(--ember)}
@@ -106,19 +106,19 @@
   <main>
     <section id="hero">
       <div class="ringtext"><h1 class="mark">KALPANTARA</h1></div>
-      <p class="under">Between one age and the next.<br>We help businesses cross into the age of AI.</p>
+      <p class="under">Between one age and the next.<br>We transform how businesses work, so they can grow without limits.</p>
       <div class="cue" aria-hidden="true"></div>
       <div class="contact"><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></div>
     </section>
 
     <p class="story">Every business is flooded with work. Only a trickle gets through.</p>
     <p class="story">It's stuck in systems that don't talk to each other.</p>
-    <p class="story">We connect them with AI, and work flows end to end.</p>
+    <p class="story">We connect them with AI, automation, data and better processes.</p>
     <ul class="sys" aria-hidden="true"><li>Sales</li><li>Finance</li><li>Ops</li><li>Support</li><li>People</li></ul>
 
     <section id="finale">
       <div class="ringtext"><p class="mark">KALPANTARA</p></div>
-      <p class="under">Work that flows. Systems that think. Something new is taking shape.</p>
+      <p class="under">When work flows, growth follows. Something new is taking shape.</p>
       <div class="contact"><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></div>
     </section>
 
@@ -159,7 +159,7 @@ void ringP(float alive, out vec3 p, out float acc, out float br){
   } else {                                                               // the corona: light streaming outward
     float fil = floor(r.x*96.);
     float u = fract(r.z + uTime*(.012 + .018*h1(fil*5.))*(1.+alive));
-    float len = .3 + 2.1*pow(h1(fil*3.1), 1.6);
+    float len = (.3 + 2.1*pow(h1(fil*3.1), 1.6))*(1. + alive*.6);
     th = TAU*(fil + (h1(fil*1.7)-.5)*.8)/96. + uTime*.005
        + (r.y-.5)*.008*(1.+u*4.) + u*len*.1*(h1(fil*7.)-.5);
     float rr = 1.012 + u*len;
