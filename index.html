@@ -66,7 +66,7 @@
           letter-spacing:.04em;color:var(--quiet)}
   .sys li{transition:color .4s}
   .sys li.on{color:var(--light)}
-  .sys li::after{content:"";position:absolute;left:15%;right:15%;bottom:-.35em;height:1px;background:var(--ember);transform:scaleX(0);transition:transform .5s}
+  .sys li::after{content:"";position:absolute;left:0;right:0;bottom:-.35em;height:1px;background:var(--ember);transform:scaleX(0);transition:transform .5s}
   .sys li.on::after{transform:scaleX(1)}
   .track{position:relative}
   main{position:relative;z-index:1}
@@ -180,72 +180,53 @@ void ringP(float alive, out vec3 p, out float acc, out float br){
 }
 // how work runs today: cards that shuffle, stop and start, and go nowhere
 // how work runs today: everything presses toward one narrow gate, and only a trickle gets through
-// the same tasks, by hand, again and again: work circling in loops, only a trickle gets out
-vec3 loopC(float k){ float a = k*2.39996, rr = .155*sqrt(k+.5); return vec3(-.42 + cos(a)*rr*1.1, sin(a)*rr, (h1(k*3.7)-.5)*.2); }
-void jamP(out vec3 p, out float acc, out float br){
+// A process: a line with four steps that work moves through.
+float stepX(float k){ return -.75 + .5*k; }
+const float ROWY = .23, ROWS = .82;                                    // five businesses, stacked
+void pipe(float autom, float row, float u0, out vec3 p, out float acc, out float br){
   acc = 0.;
-  if(r.w < .965){
-    float k = floor(r.x*13.), R = .075 + .03*h1(k*5.1), tl = (h1(k*9.3)-.5)*1.4;
-    float a = TAU*(r.y + uTime*(.22 + .2*h1(k*2.3)));                  // each loop at its own pace, forever
-    vec3 q = vec3(cos(a), sin(a)*cos(tl), sin(a)*sin(tl))*(R + (r.z-.5)*.006);
-    p = loopC(k) + q;
-    br = .22 + 1.25*pow(fract(r.y + h1(k*1.9)), 7.);                   // a bright head running round
-  } else {                                                             // the trickle: a few drops escape
-    float d = floor(r.z*5.), u = fract(d/5. + uTime*.045);
-    vec3 j = (vec3(r.y, fract(r.y*17.3), fract(r.y*31.1))-.5)*.022;
-    p = vec3(.12 + u*1.5, 0., 0.) + j;
+  if(r.w < .07){                                                       // the line the work travels
+    p = vec3(mix(-1.3, 1.3, r.y), 0., 0.); br = .14 + .12*autom; acc = autom*.5;
+  } else if(r.w < .17){                                                // the four steps
+    float k = floor(r.y*4.), a = TAU*r.z + uTime*(.15 + autom*1.1);
+    p = vec3(stepX(k) + cos(a)*.05, sin(a)*.05, 0.);
+    br = .5 + autom*(.6 + .4*sin(uTime*3. - k*1.3)); acc = autom;
+  } else if(autom < .5 && r.w < .9){                                   // done by hand: work piles up at every step
+    float q = fract(r.w*7.31);
+    float k = q < .45 ? 0. : (q < .73 ? 1. : (q < .89 ? 2. : 3.));
+    float L = k < .5 ? .48 : .4 - .07*k;
+    float g = 1. - fract(u0*3.7 + uTime*.035*(1. + .3*k)), d = L*pow(g, 1.5);   // a crowd, densest at the door
+    float th = (.075 - .012*k)*sqrt(1. - .9*d/L);                      // a heap, tallest at the door
+    p = vec3(stepX(k) - .075 - d, (r.y-.5)*th*2., (r.z-.5)*th);
+    br = 1.5*step(row < 0. ? .955 : .93, h1(s*3.3));                  // items you can count
+  } else if(autom < .5 && r.w < .97){                                  // and goes round again
+    float b = step(.5, fract(r.w*91.)), u = fract(u0*5.3 + uTime*.11);
+    p = vec3(mix(stepX(2.+b), stepX(b), u), .06 + sin(3.14159*u)*(row < 0. ? .2 - .06*b : .1 - .03*b), 0.) + (vec3(0., r.y, r.z)-.5)*.012;
+    br = .45*smoothstep(0., .1, u)*(1. - smoothstep(.9, 1., u));
+  } else if(autom < .5){                                               // only a trickle gets out
+    float d = floor(r.z*5.), u = fract(d/5. + uTime*.05);
+    p = vec3(stepX(3.) + .09 + u*.55, 0., 0.) + (vec3(r.y, fract(r.y*17.3), fract(r.y*31.1))-.5)*.02;
     br = .9*smoothstep(0., .06, u)*(1. - smoothstep(.6, 1., u));
+  } else {                                                             // automated: nothing waits, nothing goes back
+    float u = fract(u0*1.7 + r.w*3.1 + uTime*.11), x = -1.3 + u*2.6, o = smoothstep(.75, 1.3, x);
+    p = vec3(x, (r.y-.5)*(.014 + .13*o), (r.z-.5)*(.014 + .08*o));      // and it widens as it leaves
+    br = (.6 + .55*o)*smoothstep(0., .05, u)*(1. - smoothstep(.93, 1., u)); acc = .55 + .35*o;
+    float live = smoothstep(0., .08, uPulseT)*(1. - smoothstep(1.1, 1.5, uPulseT));
+    if(row == uPulseBox){ float fr = exp(-pow((x - (-1.3 + uPulseT*2.4))*5., 2.))*live; br += 3.*fr; acc = max(acc, fr); }
   }
+  if(row >= 0.) br *= 1. + 1.3*uHov[int(row+.5)];
 }
-// every kind of business, each boxed in by the same loops
+// the same tasks, by hand, again and again; growth trickles through
+void jamP(out vec3 p, out float acc, out float br){ pipe(0., -1., r.x, p, acc, br); }
+// every kind of business, held back the same way
 void silosP(out vec3 p, out float acc, out float br){
-  float i = floor(r.x*5.), hs = .17;
-  vec3 C = boxC(i);
-  float hv = uHov[int(i+.5)];
-  if(r.w < .3){ p = edge(C,hs); acc = 0.; br = .5*(1. + 1.2*hv); }
-  else {                                                             // the same loops, in every kind of business
-    float L = floor(fract(r.w*13.)*3.), R = hs*(.72 - L*.2);
-    float a = TAU*(r.y + uTime*(.3 - L*.06)*(L == 1. ? -1. : 1.));
-    vec3 q = vec3(cos(a), sin(a), 0.)*(R + (r.z-.5)*.006);
-    float t1 = L*1.05 + uTime*.2, c1 = cos(t1), s1 = sin(t1);
-    q = vec3(q.x, c1*q.y - s1*q.z, s1*q.y + c1*q.z);
-    float t2 = L*2.1 + i*.9, c2 = cos(t2), s2 = sin(t2);
-    q = vec3(c2*q.x + s2*q.z, q.y, -s2*q.x + c2*q.z);
-    p = C + q; acc = 0.;
-    br = (.3 + 1.1*pow(fract(r.y + h1(i*7.+L)), 7.))*(1. + 1.3*hv);
-  }
+  float i = floor(r.x*5.); pipe(0., i, fract(r.x*5.), p, acc, br);
+  p = p*ROWS + vec3(0., (2.-i)*ROWY, 0.);
 }
-// what we build: from one core into each business, and the loops unwind into flow
+// what we build: every step automated, in every business
 void flowP(out vec3 p, out float acc, out float br){
-  vec3 K = vec3(0., .52, 0.);
-  float arrive = smoothstep(.95, 1.2, uPulseT)*exp(-max(uPulseT-1.2, 0.)*1.1);
-  if(r.w < .18){ float i = floor(r.x*5.); p = edge(boxC(i), .17); acc = .3;
-    br = .45*(1. + 1.5*max(uHov[int(i+.5)], i == uPulseBox ? arrive : 0.)); }
-  else if(r.w < .25){
-    vec3 d = normalize(r.xyz-.5+1e-4);
-    p = K + d*.055*sqrt(fract(r.w*91.)); acc = 1.; br = .85 + .25*sin(uTime*2.2) + 1.2*exp(-pow((uPulseT-.6)*5., 2.));
-  } else if(r.w < .42){
-    float i = floor(r.x*5.), u = fract(r.y + uTime*.32);              // the loops, unwound: straight and fast
-    vec3 j = (vec3(0., fract(r.z*7.3), fract(r.z*13.1)) - vec3(0., .5, .5))*.03;
-    p = boxC(i) + vec3((u-.5)*.32, 0., 0.) + j;
-    acc = .6; br = .8*smoothstep(0., .15, u)*(1.-smoothstep(.85, 1., u))
-              *(1. + 1.6*max(uHov[int(i+.5)], i == uPulseBox ? arrive : 0.));
-  } else if(r.w < .6){                                               // and work now runs end to end
-    float lane = floor(r.y*9.), a = TAU*lane/9., u = fract(r.z + uTime*(.1 + .015*h1(lane)));
-    p = vec3(-1.7 + u*3.4, cos(a)*.05, sin(a)*.05) + (vec3(h1(s*3.), h1(s*5.), h1(s*9.))-.5)*.008;
-    acc = .55; br = 1.05*smoothstep(0.,.1,u)*(1.-smoothstep(.85,1.,u));
-  } else {
-    float i = floor(r.x*5.), st = floor(r.y*3.);                    // streams from the core into each business
-    vec3 A = K, B = boxC(i) + vec3(0., .17, 0.);
-    vec3 Cc = mix(A, B, .5) + vec3((h1(i*7.+st)-.5)*.22, .16, (h1(i*3.+st)-.5)*.4);
-    float u = fract(r.z + uTime*(.1 + .04*h1(i+st*5.))), v = 1.-u;
-    p = v*v*A + 2.*v*u*Cc + u*u*B + (vec3(h1(s*11.), h1(s*17.), h1(s*23.))-.5)*.012;
-    acc = .55 + .45*(1.-u);
-    br = .7 + .9*pow(fract(u*3. - uTime*.3), 12.);
-    float live = smoothstep(0., .08, uPulseT)*(1. - smoothstep(1.2, 1.7, uPulseT));
-    if(i == uPulseBox){ float fr = exp(-pow((u - uPulseT*.85)*5., 2.))*live; br = br*(1.+.4*live) + 4.*fr; acc = max(acc, fr); }
-    else br *= 1. - .5*live;
-  }
+  float i = floor(r.x*5.); pipe(1., i, fract(r.x*5.), p, acc, br);
+  p = p*ROWS + vec3(0., (2.-i)*ROWY, 0.);
 }
 void cloudP(out vec3 p, out float acc, out float br){
   p = (r.xyz-.5)*vec3(3.,2.,2.) + vec3(sin(uTime*.3+s*40.), sin(uTime*.25+s*57.), 0.)*.03;
@@ -359,7 +340,7 @@ void main(){
   const COOL = [0, 1, .9, .1, 0, .3], WARM = [0, 0, 0, .75, 1, 0];
   const tints = [...document.querySelectorAll('.tint')];
   const NEB = [1, .4, .4, .5, 1, 1], HALO = [1, 0, 0, 0, 1, 1];
-  const VIEW = [[0,0,0,1], [.1,.35,.12,1], [.38,-.42,.12,1.05], [.3,-.25,.15,1.05], [0,0,0,1.02], [0,0,0,1]];
+  const VIEW = [[0,0,0,1], [.05,.16,.06,1], [.06,-.14,.06,1], [.06,.12,.06,1], [0,0,0,1.02], [0,0,0,1]];
 
   let P=null, S=null, Q=null, glowTex=null, glowFB=null, gw=0, gh=0;
   function mk(t,src){ const sh=gl.createShader(t); gl.shaderSource(sh,src); gl.compileShader(sh); if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(sh); return sh; }
@@ -493,7 +474,7 @@ void main(){
     // touching a system: alone it lights only itself; once connected, the whole business answers
     let h=-1;
     if(f>1.8 && f<3.3 && (st.mk>.5 || now-st.touchT<2500))
-      boxes.forEach((b,i)=>{ if(b && Math.hypot(st.px-b.x, st.py-b.y) < b.r) h=i; });
+      boxes.forEach((b,i)=>{ if(b && st.px>b.x0-20 && st.px<b.x1+20 && Math.abs(st.py-b.y)<b.h) h=i; });
     if(h!==hov){
       hov=h; if(h>=0){ pulseBox=h; pulseT0=time; }
       sysItems.forEach((li,i)=>li.classList.toggle('on', i===h));
@@ -505,14 +486,13 @@ void main(){
   }
   function placeLabels(pitch, yaw, scale){
     const cy=Math.cos(yaw), sy=Math.sin(yaw), cx=Math.cos(pitch), sx=Math.sin(pitch);
+    const proj=(x,y)=>{ let z=0; [x,z]=[cy*x+sy*z, -sy*x+cy*z]; [y,z]=[cx*y-sx*z, sx*y+cx*z];
+      const d=3.2-z; return [((x/d)*(2*MN/W)+1)/2*W, (1-(y/d)*(2*MN/H))/2*H]; };
     sysItems.forEach((li,i)=>{
-      let x=(i-2)*.52*scale, y=-.3*scale, z=0;
-      [x,z]=[cy*x+sy*z, -sy*x+cy*z];
-      [y,z]=[cx*y-sx*z, sx*y+cx*z];
-      const d=3.2-z, X=(x/d)*(2*MN/W), Y=(y/d)*(2*MN/H);
-      li.style.transform=`translate3d(${((X+1)/2*W).toFixed(1)}px,${((1-Y)/2*H).toFixed(1)}px,0) translate(-50%,0)`;
-      const cyy = (.3*scale*cx)/d*(2*MN/H);                               // centre sits .3 above the label
-      boxes[i] = {x:(X+1)/2*W, y:(1-(Y+cyy))/2*H, r:.22*scale*MN/d};
+      const yr=(2-i)*.23*scale, x0=-1.3*.82*scale, x1=1.3*.82*scale;
+      const [lx,ly]=proj(x0, yr+.04*scale), [ax,ay]=proj(x0, yr), [bx,by]=proj(x1, yr);
+      li.style.transform=`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translate(0,-100%)`;
+      boxes[i] = {x0:Math.min(ax,bx), x1:Math.max(ax,bx), y:(ay+by)/2, h:Math.abs(proj(0,.115*scale)[1]-proj(0,0)[1])};
     });
   }
 
