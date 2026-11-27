@@ -52,6 +52,12 @@
   #finale{opacity:0;visibility:hidden}
   #finale .under{font-style:normal;font-size:clamp(1.3rem,1.1rem + 1vw,2rem);color:var(--light)}
 
+  .story{position:fixed;left:50%;top:69%;transform:translateX(-50%);width:min(30ch,86vw);margin:0;
+         text-align:center;font-weight:300;font-size:clamp(1.15rem,1rem + .7vw,1.6rem);line-height:1.45;
+         color:var(--light);text-wrap:balance;opacity:0;visibility:hidden;pointer-events:none}
+  .sys{position:fixed;left:0;top:0;margin:0;list-style:none;pointer-events:none;opacity:0;visibility:hidden}
+  .sys li{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:clamp(.72rem,.68rem + .2vw,.9rem);
+          letter-spacing:.04em;color:var(--quiet)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .rail{position:fixed;right:clamp(1.2rem,3vw,2.6rem);top:50%;transform:translateY(-50%);list-style:none;
         display:flex;flex-direction:column;gap:.95rem;opacity:0;pointer-events:none;font-variant-numeric:lining-nums tabular-nums}
@@ -67,6 +73,7 @@
     :root{--ring-r:39vmin}
     .mark{font-size:max(13px,4.4vmin)}
     .rail{display:none}
+    .story{top:64%}
   }
   @media (prefers-reduced-motion:reduce){
     #hero .mark,#hero .under,#hero .contact,.cue{animation:none;opacity:1}
@@ -86,7 +93,10 @@
       <div class="contact"><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></div>
     </section>
 
-    <p class="sr">Work piles up at a narrow gate, and only a trickle gets through. It is trapped in systems that each speak their own language. Intelligence spans them like a bridge, and work flows across. A new age begins.</p>
+    <p class="story">Every business is flooded with work. Only a trickle gets through.</p>
+    <p class="story">It's stuck in systems that don't talk to each other.</p>
+    <p class="story">We connect them with AI, and work flows end to end.</p>
+    <ul class="sys" aria-hidden="true"><li>Sales</li><li>Finance</li><li>Ops</li><li>Support</li><li>People</li></ul>
 
     <section id="finale">
       <div class="ringtext"><p class="mark">KALPANTARA</p></div>
@@ -261,6 +271,7 @@ void main(){
   const gl = cv.getContext('webgl', {alpha:true, premultipliedAlpha:true, antialias:false});
   const hero = document.getElementById('hero'), finale = document.getElementById('finale');
   const rail = document.querySelector('.rail'), railItems = [...rail.children];
+  const lines = [...document.querySelectorAll('.story')], sys = document.querySelector('.sys'), sysItems = [...sys.children];
   // scenes: 0 the ring, 1 work stuck at a bottleneck, 2 systems that don't talk, 3 connected by intelligence, 4 the ring, alive (5 is the intro dust)
   const SEQ = [0, 1, 2, 3, 4], LAST = SEQ.length-1, CLOUD = 5;
   const ss = (a,b,x) => { const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
@@ -333,6 +344,10 @@ void main(){
     const fo=ss(LAST-.3,LAST-.12,f);
     finale.style.opacity=fo; finale.style.visibility=fo>0?'visible':'hidden';
     rail.style.opacity=ss(.6,.85,f)*(1-ss(LAST-.6,LAST-.35,f));
+    lines.forEach((el,j)=>{ const k=j+1, o=ss(k-.3,k-.1,f)*(1-ss(k+.3,k+.42,f));
+      el.style.opacity=o; el.style.visibility=o>0?'visible':'hidden'; });
+    const so=ss(1.72,1.95,f)*(1-ss(3.3,3.42,f));
+    sys.style.opacity=so; sys.style.visibility=so>0?'visible':'hidden';
     const cur=Math.round(f);
     railItems.forEach((li,k)=>li.classList.toggle('on', k+1===cur));
   }
@@ -353,6 +368,17 @@ void main(){
       yaw: lerp(yawOf(va),yawOf(vb),te) + st.mx*.2,
       scale: lerp(sc(A),sc(B),te), oy: lerp(oy(A),oy(B),te) });
     paintText(f);
+    if(f>1.6 && f<3.5) placeLabels(lerp(va[0],vb[0],te) + st.my*.1, lerp(yawOf(va),yawOf(vb),te) + st.mx*.2, lerp(sc(A),sc(B),te));
+  }
+  function placeLabels(pitch, yaw, scale){
+    const cy=Math.cos(yaw), sy=Math.sin(yaw), cx=Math.cos(pitch), sx=Math.sin(pitch);
+    sysItems.forEach((li,i)=>{
+      let x=(i-2)*.52*scale, y=-.3*scale, z=0;
+      [x,z]=[cy*x+sy*z, -sy*x+cy*z];
+      [y,z]=[cx*y-sx*z, sx*y+cx*z];
+      const d=3.2-z, X=(x/d)*(2*MN/W), Y=(y/d)*(2*MN/H);
+      li.style.left=((X+1)/2*W)+'px'; li.style.top=((1-Y)/2*H)+'px';
+    });
   }
 
   readScroll(); st.p=st.tp; resize();
