@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kalpantara</title>
-<meta name="description" content="Kalpantara transforms businesses, connecting every part seamlessly, so they can grow without limits.">
+<meta name="description" content="Kalpantara transforms businesses, connecting every part seamlessly so they can grow into the next age.">
 <meta name="theme-color" content="#06070a">
 <meta property="og:title" content="Kalpantara">
-<meta property="og:description" content="Between one age and the next. We transform businesses, so they can grow without limits.">
+<meta property="og:description" content="Between one age and the next. We transform businesses so they grow into it.">
 <meta property="og:url" content="https://kalpantara.com/">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -107,7 +107,7 @@
   <main>
     <section id="hero">
       <div class="ringtext"><h1 class="mark">KALPANTARA</h1></div>
-      <p class="under">Between one age and the next.<br>We transform businesses, so they can grow without limits.</p>
+      <p class="under">Between one age and the next.<br>We transform businesses so they grow into it.</p>
       <div class="cue" aria-hidden="true"></div>
       <div class="contact"><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></div>
     </section>
@@ -152,21 +152,30 @@ vec3 edge(vec3 C, float hs){
 // the ring: still at the start, alive at the end
 void ringP(float alive, out vec3 p, out float acc, out float br){
   float th = TAU*r.x + uTime*(.03+.05*r.y)*(1.+alive*2.5);
-  if(r.w < .74){
-    float rr = r.w < .6 ? 1. + (r.z-.5)*.012 : 1. + pow(r.z,3.)*.2*(r.w < .7 ? 1. : -.5);
+  const float TILT = .38;                                                // the corona's long axis
+  if(r.w < .58){
+    float rr = r.w < .5 ? 1. + (r.z-.5)*.012 : 1. + pow(r.z,3.)*.2*(r.w < .55 ? 1. : -.5);
     p = vec3(cos(th)*rr, sin(th)*rr, (r.y-.5)*.03);
-    acc = alive*(r.w > .6 ? .85 : .14);
+    acc = alive*(r.w > .5 ? .85 : .14);
     br = 1. + alive*1.7*pow(max(0., cos(th - uTime*.5)), 24.);
-  } else {                                                               // the corona: light streaming outward
-    float fil = floor(r.x*96.);
-    float u = fract(r.z + uTime*(.012 + .018*h1(fil*5.))*(1.+alive));
-    float len = (.3 + 2.1*pow(h1(fil*3.1), 1.6))*(1. + alive*.6);
-    th = TAU*(fil + (h1(fil*1.7)-.5)*.8)/96. + uTime*.005
-       + (r.y-.5)*.008*(1.+u*4.) + u*len*.1*(h1(fil*7.)-.5);
-    float rr = 1.012 + u*len;
-    p = vec3(cos(th)*rr, sin(th)*rr, (r.y-.5)*.04*u);
-    br = 1.25*pow(1.-u, 1.15)*smoothstep(0., .05, u)*(.3+.7*h1(fil*9.))*(1.+alive*.5);
-    acc = alive*.8 + (1.-alive)*.1*step(.8, h1(fil*13.));
+  } else if(r.w < .8){                                                   // inner corona: a smooth glow hugging the rim
+    th = TAU*r.x + uTime*.004;
+    float lobe = .3 + .7*pow(abs(cos(th - TILT)), 2.);
+    float rr = 1.008 + pow(r.z, 2.4)*.5*lobe*(1.+alive*.4);
+    p = vec3(cos(th)*rr, sin(th)*rr, (r.y-.5)*.03);
+    br = .5*(1.-r.z)*(.4+.6*lobe);
+    acc = alive*.75;
+  } else {                                                               // outer corona: a few long, fine streamers
+    float fil = floor(r.x*40.);
+    float a0 = TAU*(fil + (h1(fil*1.7)-.5)*.9)/40.;
+    float lobe = pow(abs(cos(a0 - TILT)), 3.);
+    float u = fract(r.z + uTime*(.008 + .01*h1(fil*5.))*(1.+alive));
+    float len = (.25 + 2.*lobe*(.35 + .65*h1(fil*3.1)))*(1. + alive*.5);
+    th = a0 + uTime*.004 + (r.y-.5)*.01*(1.-.5*u) + u*len*.05*(h1(fil*7.)-.5);
+    float rr = 1.02 + u*len;
+    p = vec3(cos(th)*rr, sin(th)*rr, (r.y-.5)*.03*u);
+    br = .8*pow(1.-u, 1.5)*smoothstep(0., .1, u)*(.2 + .8*lobe);
+    acc = alive*.8;
   }
   float g = uRingK*pow(max(0., cos(th - uRingAng)), 36.);                 // and one that follows the visitor
   br += 1.8*g; acc = max(acc, .7*g);
@@ -283,18 +292,6 @@ void main(){
   vA *= 1. + 2.*m;
 }
 </script>
-<script id="fs-bk" type="x-shader/x-fragment">
-precision mediump float;
-uniform float uCool;
-varying float vAcc, vA;
-void main(){                                                           // an out-of-focus disc, a little brighter at the rim
-  vec2 q = gl_PointCoord-.5; float d = sqrt(dot(q,q))*2.;
-  float k = smoothstep(1., .82, d)*(.75 + .25*smoothstep(.5, .95, d));
-  vec3 col = mix(mix(vec3(.94,.92,.88), vec3(.72,.83,1.), uCool), vec3(1.,.62,.28), vAcc);
-  float a = k*vA;
-  gl_FragColor = vec4(col*a, a);
-}
-</script>
 <script id="vs-q" type="x-shader/x-vertex">
 attribute vec2 q; varying vec2 vUv;
 void main(){ vUv = q*.5+.5; gl_Position = vec4(q, 0., 1.); }
@@ -311,18 +308,15 @@ float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(hs(i), hs(i+vec2(1.,0.)), f.x), mix(hs(i+vec2(0.,1.)), hs(i+1.), f.x), f.y); }
 float fbm(vec2 p){ float v = 0., a = .5; for(int i=0;i<4;i++){ v += a*vn(p); p = p*2.02 + vec2(1.7, 9.2); a *= .5; } return v; }
-vec3 space(){                                                          // the sky behind the eclipse
+vec3 space(){                                                          // the light around the eclipse
   vec2 q = (gl_FragCoord.xy - uC.xy)/uMN;
-  float rad = length(q)/(uC.z/uMN), t = uTime*.01;
-  float n = fbm(q*1.6 + vec2(t, -t*.7));
-  float m = fbm(q*1.3 + vec2(n*1.7, n*1.3) + vec2(-t*.8, t*.5));
-  float neb = smoothstep(.34, .88, m)*(.5 + .5*n);
-  neb *= smoothstep(.8, 1.35, rad);                                    // the disc stays dark
-  vec3 cool = mix(vec3(.08, .10, .26), vec3(.20, .09, .28), smoothstep(.35, .7, n));
-  vec3 warm = mix(vec3(.30, .11, .04), vec3(.26, .07, .12), smoothstep(.35, .7, n));
-  vec3 col = mix(cool, warm, uWarm)*neb*uNeb*1.7;
-  float h = smoothstep(.93, 1.02, rad)*exp(-max(0., rad-1.)*2.2);      // corona glow around the rim
-  col += mix(vec3(.30, .33, .46), vec3(.46, .28, .14), uWarm)*h*.22*uHalo;
+  float rad = length(q)/(uC.z/uMN), t = uTime*.008;
+  float lobe = .45 + .55*pow(abs(cos(atan(q.y, q.x) - .38)), 2.);
+  float n = fbm(q*1.1 + vec2(t, -t*.6));
+  float d = max(0., rad - 1.);
+  float glow = smoothstep(.96, 1.01, rad)*(exp(-d*5./lobe)*.7 + exp(-d*1.4/lobe)*.3)*(.8 + .4*n);
+  vec3 col = mix(vec3(.62, .68, .88), vec3(1., .66, .34), uWarm)*glow*.17*uHalo;
+  col += mix(vec3(.035, .04, .075), vec3(.06, .03, .015), uWarm)*smoothstep(.9, 1.6, rad)*(.2 + n)*uNeb*.4;
   return col;
 }
 void main(){                                                           // soft bloom from a quarter-size glow pass
@@ -336,18 +330,17 @@ void main(){                                                           // soft b
 </script>
 <script id="vs-star" type="x-shader/x-vertex">
 attribute vec3 sp; attribute float sd;
-uniform vec2 uSc; uniform float uYaw, uPitch, uPx, uTime, uBk;
+uniform vec2 uSc; uniform float uYaw, uPitch, uPx, uTime;
 varying float vAcc, vA;
 void main(){
-  vec3 p = sp; float bk = step(.001, uBk);
-  p.xy += vec2(sin(uTime*.035 + sd*31.)*.22, cos(uTime*.028 + sd*17.)*.16)*bk;
+  vec3 p = sp;
   float cy=cos(uYaw), sy=sin(uYaw);  p = vec3(cy*p.x+sy*p.z, p.y, -sy*p.x+cy*p.z);
   float cx=cos(uPitch), sx=sin(uPitch); p = vec3(p.x, cx*p.y-sx*p.z, sx*p.y+cx*p.z);
   float z = 3.2 - p.z;
   gl_Position = vec4(p.xy/z*uSc, 0., 1.);
-  gl_PointSize = uPx*(.5+sd)*(3.2/z)*(1. + bk*16.);
-  vAcc = step(.94 - bk*.12, sd)*.6;
-  vA = mix(.5*(.65+.35*sin(uTime*(.4+sd)+sd*50.)), uBk*.05*(.35+sd)*(.8+.2*sin(uTime*.3+sd*9.)), bk);
+  gl_PointSize = uPx*(.5+sd)*(3.2/z);
+  vAcc = step(.94, sd)*.6;
+  vA = .5*(.65+.35*sin(uTime*(.4+sd)+sd*50.));
 }
 </script>
 <script id="fs" type="x-shader/x-fragment">
@@ -376,14 +369,14 @@ void main(){
   const ss = (a,b,x) => { const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
   const lerp = (a,b,t) => a+(b-a)*t;
   const R = Math.random;
-  const N = innerWidth < 760 ? 14000 : 24000, NS = 1400, NB = innerWidth < 760 ? 36 : 64;
+  const N = innerWidth < 760 ? 14000 : 24000, NS = 1400;
   // how the camera holds each scene: [pitch, yaw, sway, scale]
   const COOL = [0, 1, .9, .1, 0, .3], WARM = [0, 0, 0, .75, 1, 0];
   const tints = [...document.querySelectorAll('.tint')];
-  const NEB = [1, .3, .3, .45, .85, 1], HALO = [1, 0, 0, 0, 1, 1], BOKEH = [1, .35, .35, .5, .9, 1];
+  const NEB = [1, .4, .4, .5, 1, 1], HALO = [1, 0, 0, 0, 1, 1];
   const VIEW = [[0,0,0,1], [.1,.35,.12,1], [.38,-.42,.12,1.05], [.3,-.25,.15,1.05], [0,0,0,1.02], [0,0,0,1]];
 
-  let P=null, S=null, BK=null, Q=null, glowTex=null, glowFB=null, gw=0, gh=0;
+  let P=null, S=null, Q=null, glowTex=null, glowFB=null, gw=0, gh=0;
   function mk(t,src){ const sh=gl.createShader(t); gl.shaderSource(sh,src); gl.compileShader(sh); if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(sh); return sh; }
   function program(vs, names, fs='fs'){
     const p=gl.createProgram();
@@ -398,15 +391,12 @@ void main(){
     try{
       P = program('vs', ['uTime','uT','uA','uB','uYaw','uPitch','uScale','uPx','uAlpha','uFocus','uSc','uOff','uMouse','uAspect','uMouseK','uCool','uHov','uPulseBox','uPulseT','uRingAng','uRingK']);
       P.attr = [[gl.getAttribLocation(P.p,'r'), vbo(rnd(N*4)), 4], [gl.getAttribLocation(P.p,'s'), vbo(rnd(N)), 1]];
-      S = program('vs-star', ['uSc','uYaw','uPitch','uPx','uTime','uCool','uBk']);
-      BK = program('vs-star', ['uSc','uYaw','uPitch','uPx','uTime','uCool','uBk'], 'fs-bk');
+      S = program('vs-star', ['uSc','uYaw','uPitch','uPx','uTime','uCool']);
       Q = program('vs-q', ['uTex','uTx','uBloom','uTime','uNeb','uWarm','uHalo','uMN','uC'], 'fs-q');
       Q.attr = [[gl.getAttribLocation(Q.p,'q'), vbo(new Float32Array([-1,-1, 1,-1, -1,1, 1,1])), 2]];
       glowTex = gl.createTexture(); glowFB = gl.createFramebuffer();
       const sp=new Float32Array(NS*3); for(let i=0;i<NS;i++){ sp[i*3]=(R()-.5)*14; sp[i*3+1]=(R()-.5)*9; sp[i*3+2]=-3-R()*7; }
       S.attr = [[gl.getAttribLocation(S.p,'sp'), vbo(sp), 3], [gl.getAttribLocation(S.p,'sd'), vbo(rnd(NS)), 1]];
-      const bp=new Float32Array(NB*3); for(let i=0;i<NB;i++){ bp[i*3]=(R()-.5)*5.5; bp[i*3+1]=(R()-.5)*3.6; bp[i*3+2]=.5+R()*1.6; }
-      BK.attr = [[gl.getAttribLocation(BK.p,'sp'), vbo(bp), 3], [gl.getAttribLocation(BK.p,'sd'), vbo(rnd(NB)), 1]];
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0,0,0,0);
     }catch(e){ console.warn(e); P=null; }
   }
@@ -457,12 +447,8 @@ void main(){
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(S.p); gl.uniform1f(S.u.uCool, v.cool*.6);
     gl.uniform2f(S.u.uSc, 2*MN/W, 2*MN/H); gl.uniform1f(S.u.uTime, v.time);
-    gl.uniform1f(S.u.uYaw, v.yaw*.25); gl.uniform1f(S.u.uPitch, v.pitch*.3); gl.uniform1f(S.u.uPx, 1.1*dpr); gl.uniform1f(S.u.uBk, 0);
+    gl.uniform1f(S.u.uYaw, v.yaw*.25); gl.uniform1f(S.u.uPitch, v.pitch*.3); gl.uniform1f(S.u.uPx, 1.1*dpr);
     drawWith(S, NS);
-    gl.useProgram(BK.p); gl.uniform1f(BK.u.uCool, v.cool*.6);
-    gl.uniform2f(BK.u.uSc, 2*MN/W, 2*MN/H); gl.uniform1f(BK.u.uTime, v.time);
-    gl.uniform1f(BK.u.uYaw, v.yaw*.7); gl.uniform1f(BK.u.uPitch, v.pitch*.7); gl.uniform1f(BK.u.uPx, 1.1*dpr); gl.uniform1f(BK.u.uBk, v.bk);
-    drawWith(BK, NB);
     particles(v, px, al);
     gl.useProgram(Q.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glowTex);
     gl.uniform1i(Q.u.uTex, 0); gl.uniform2f(Q.u.uTx, 1.5/gw, 1.5/gh); gl.uniform1f(Q.u.uBloom, .5);
@@ -514,7 +500,7 @@ void main(){
       pitch: lerp(va[0],vb[0],te) + st.my*.1,
       yaw: lerp(yawOf(va),yawOf(vb),te) + st.mx*.2,
       scale: lerp(sc(A),sc(B),te), oy: OY, cool: lerp(COOL[A],COOL[B],te), ringK, ringAng,
-      neb: lerp(NEB[A],NEB[B],te), warm: lerp(WARM[A],WARM[B],te), halo: lerp(HALO[A],HALO[B],te), bk: lerp(BOKEH[A],BOKEH[B],te) });
+      neb: lerp(NEB[A],NEB[B],te), warm: lerp(WARM[A],WARM[B],te), halo: lerp(HALO[A],HALO[B],te) });
     tints[0].style.opacity = lerp(COOL[A],COOL[B],te); tints[1].style.opacity = lerp(WARM[A],WARM[B],te);
     paintText(f);
     if(f>1.6 && f<3.5) placeLabels(lerp(va[0],vb[0],te) + st.my*.1, lerp(yawOf(va),yawOf(vb),te) + st.mx*.2, lerp(sc(A),sc(B),te));
