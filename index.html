@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kalpantara</title>
-<meta name="description" content="Kalpantara: the interval between ages, when what comes next is already taking shape.">
+<meta name="description" content="Kalpantara helps businesses cross into the age of AI.">
 <meta name="theme-color" content="#06070a">
 <meta property="og:title" content="Kalpantara">
-<meta property="og:description" content="The interval between ages, when what comes next is already taking shape.">
+<meta property="og:description" content="Between one age and the next. We help businesses cross into the age of AI.">
 <meta property="og:url" content="https://kalpantara.com/">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -39,7 +39,7 @@
   .under{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--ring-y) + var(--ring-r) + max(2.4rem,5vmin));
          width:min(36ch,86vw);text-align:center;font-style:italic;font-weight:300;
          font-size:clamp(1.02rem,1rem + .35vw,1.3rem);line-height:1.55;color:var(--quiet);text-wrap:balance}
-  #hero .under{opacity:0;animation:appear 2.4s 3.1s ease forwards}
+  #hero .under{color:rgba(239,236,230,.82);opacity:0;animation:appear 2.4s 3.1s ease forwards}
   .contact{position:fixed;left:0;right:0;bottom:max(1.6rem,env(safe-area-inset-bottom));display:flex;justify-content:center}
   .contact a{font-size:.95rem;color:var(--quiet);text-decoration:none;padding:.4rem 0;border-bottom:1px solid var(--faint);transition:color .4s,border-color .4s}
   .contact a:hover{color:var(--light);border-color:var(--ember)}
@@ -81,16 +81,16 @@
   <main>
     <section id="hero">
       <div class="ringtext"><h1 class="mark">KALPANTARA</h1></div>
-      <p class="under">The interval between ages, when what comes next is already taking shape.</p>
+      <p class="under">Between one age and the next.<br>We help businesses cross into the age of AI.</p>
       <div class="cue" aria-hidden="true"></div>
       <div class="contact"><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></div>
     </section>
 
-    <p class="sr">Work piles up, and only a trickle gets through. It is trapped in systems that don't talk to each other. Intelligence connects them, and work begins to flow. A new age begins.</p>
+    <p class="sr">Work piles up at a narrow gate, and only a trickle gets through. It is trapped in systems that each speak their own language. Intelligence spans them like a bridge, and work flows across. A new age begins.</p>
 
     <section id="finale">
       <div class="ringtext"><p class="mark">KALPANTARA</p></div>
-      <p class="under">The next age is learning to think. Something new is taking shape.</p>
+      <p class="under">Work that flows. Systems that think. Something new is taking shape.</p>
       <div class="contact"><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></div>
     </section>
 
@@ -130,7 +130,8 @@ void ringP(float alive, out vec3 p, out float acc, out float br){
 // how work runs today: everything presses toward one narrow gate, and only a trickle gets through
 void jamP(out vec3 p, out float acc, out float br){
   float G = .2, qe = pow(r.y, .75), a = TAU*r.z, rr = sqrt(fract(s*31.7));
-  float ph = fract(h1(s*7.) + uTime*.04), q;
+  float T = uTime*.85, tq = floor(T) + smoothstep(0., .35, fract(T));   // hold, release, shuffle forward
+  float ph = fract(h1(s*7.) + tq*.047), q;
   bool passes = h1(s*3.) < .3;
   if(ph < .12){ float e = ph/.12; e = 1.-(1.-e)*(1.-e); q = mix(1.6, qe, e); br = .3; }
   else if(ph < .9){ q = qe*(1. - (ph-.12)/.78); br = .34 + .16*(1.-q); }
@@ -140,6 +141,8 @@ void jamP(out vec3 p, out float acc, out float br){
   p += vec3(sin(uTime*1.7+s*91.), sin(uTime*1.3+s*57.), sin(uTime*1.1+s*33.))*.012*min(q*3., 1.);
   if(ph >= .9 && passes){ float e = (ph-.9)/.1; p = vec3(G + e*1.2, cos(a)*.01*rr, sin(a)*.01*rr); }
   if(r.w > .95){ p = vec3(G + .01, cos(a)*.07, sin(a)*.07*.8); br = .7; }   // the narrow gate
+  else if(r.w > .925){ p = vec3(G - 1.05, cos(a)*.525, sin(a)*.525*.8); br = .22; }   // the wide mouth
+  else if(r.w > .9){ float g = TAU*floor(r.z*8.)/8., qq = r.y; p = vec3(G - 1.05*qq, cos(g), sin(g)*.8)*vec3(1., .025+.5*qq, .025+.5*qq); br = .14; }
   acc = 0.;
 }
 // systems that don't talk: each sealed in its own cube, busy at its own rhythm
@@ -148,10 +151,23 @@ void silosP(out vec3 p, out float acc, out float br){
   vec3 C = boxC(i);
   if(r.w < .3){ p = edge(C,hs); acc = 0.; br = .5; }
   else {
-    float a = TAU*r.y + uTime*(.5+.6*h1(i*3.3))*(r.z > .5 ? 1. : -1.);
-    float rad = hs*(.2+.65*r.z);
-    p = C + vec3(cos(a)*rad, (fract(r.w*13.)-.5)*hs*1.6, sin(a)*rad);
-    acc = 0.; br = .62 + .38*sin(uTime*(1.1+i*.43)+i*2.);
+    float u = fract(r.w*13.); acc = 0.; br = .6;
+    if(i < .5){                                                        // a slow swirl
+      float a = TAU*r.y + uTime*.6*(r.z > .5 ? 1. : -1.), rad = hs*(.2+.65*r.z);
+      p = C + vec3(cos(a)*rad, (u-.5)*hs*1.6, sin(a)*rad);
+    } else if(i < 1.5){                                                // a grid that blinks
+      vec3 g = floor(vec3(r.y, r.z, u)*4.);
+      p = C + (g-1.5)/1.5*hs*.72 + (h3(s*9.)-.5)*.008;
+      br = .15 + 1.1*pow(fract(h1(dot(g, vec3(1.,4.,16.))) + uTime*.45), 10.);
+    } else if(i < 2.5){                                                // falling rain
+      p = C + vec3((r.y-.5)*hs*1.5, hs*.8 - fract(u + uTime*.35)*hs*1.6, (r.z-.5)*hs*1.5);
+    } else if(i < 3.5){                                                // a breathing shell
+      vec3 d = normalize(h3(s*5.)-.5+1e-4);
+      p = C + d*hs*(.45 + .3*sin(uTime*1.25))*(.92+.08*u);
+    } else {                                                           // layers sliding past each other
+      float L = floor(r.y*5.);
+      p = C + vec3(sin(uTime*(.7+L*.23)+L*1.7)*hs*.45 + (r.z-.5)*hs*.5, (L-2.)*hs*.36, (u-.5)*hs*1.4);
+    }
   }
 }
 // intelligence connects them: streams flow from every system, through one core, into every other
@@ -162,10 +178,10 @@ void flowP(out vec3 p, out float acc, out float br){
     vec3 d = normalize(r.xyz-.5+1e-4);
     p = K + d*.055*sqrt(fract(r.w*91.)); acc = 1.; br = .85 + .25*sin(uTime*2.2);
   } else if(r.w < .42){
-    float i = floor(r.x*5.), a = TAU*r.y + uTime*.55;               // now in step with each other
-    float rad = .17*(.2+.65*r.z);
-    p = boxC(i) + vec3(cos(a)*rad, (fract(r.w*13.)-.5)*.27, sin(a)*rad);
-    acc = .45; br = .55 + .3*sin(uTime*1.4);
+    float i = floor(r.x*5.);                                         // now all breathing as one
+    vec3 d = normalize(h3(s*5.)-.5+1e-4);
+    p = boxC(i) + d*.17*(.45 + .3*sin(uTime*1.25))*(.92+.08*fract(r.w*13.));
+    acc = .6; br = .75;
   } else if(r.w < .6){                                               // and work now runs end to end
     float lane = floor(r.y*9.), a = TAU*lane/9., u = fract(r.z + uTime*(.1 + .015*h1(lane)));
     p = vec3(-1.7 + u*3.4, cos(a)*.05, sin(a)*.05) + (vec3(h1(s*3.), h1(s*5.), h1(s*9.))-.5)*.008;
@@ -198,7 +214,7 @@ void main(){
   float w = clamp((pa.x+pb.x)*.3+.5, 0., 1.);                       // the change sweeps across
   float tt = clamp((uT - (w*.55 + s*.1))/.35, 0., 1.); tt = tt*tt*(3.-2.*tt);
   vec3 p = mix(pa, pb, tt);
-  p += vec3(sin(s*129.1+uTime*.55), sin(s*71.7+uTime*.47), sin(s*37.3+uTime*.61))*sin(3.14159*tt)*.06;
+  p += vec3(sin(s*129.1+uTime*.55), sin(s*71.7+uTime*.47), sin(s*37.3+uTime*.61))*sin(3.14159*tt)*.035;
   float acc = mix(aa, ab, tt), br = mix(ba, bb, tt);
   p *= uScale;
   float cy=cos(uYaw), sy=sin(uYaw);  p = vec3(cy*p.x+sy*p.z, p.y, -sy*p.x+cy*p.z);
@@ -327,7 +343,7 @@ void main(){
     let A,B,t;
     const intro = reduce ? 1 : ss(.2,3.2,time);
     if(f<.3 && intro<1){ A=CLOUD; B=0; t=intro; }
-    else { const a=Math.min(LAST,Math.floor(f)); A=SEQ[a]; B=SEQ[Math.min(LAST,a+1)]; t = a===LAST ? 0 : ss(.3,.8,f-a); }
+    else { const a=Math.min(LAST,Math.floor(f)); A=SEQ[a]; B=SEQ[Math.min(LAST,a+1)]; t = a===LAST ? 0 : ss(.38,.78,f-a); }
     const te=t*t*(3-2*t), va=VIEW[A], vb=VIEW[B];
     const yawOf = w => w[1] + w[2]*Math.sin(time*.18);
     const sc = k => VIEW[k][3]*(ringish(k) ? (mobile?1.25:1) : (mobile?.95:1));
