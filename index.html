@@ -26,7 +26,9 @@
     --ring-r:30vmin;             /* must match uRad */
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:var(--space);color:var(--corona);overflow:hidden}
+  html,body{background:var(--space);color:var(--corona)}
+  body{overflow-x:hidden}
+  .track{height:640vh}  /* scroll length of the story */
   body{
     font-family:"Newsreader",Georgia,serif;-webkit-font-smoothing:antialiased;
     background:
@@ -63,17 +65,40 @@
   .edge a:hover{color:var(--corona);border-color:rgba(255,179,92,.6)}
   .edge a:focus-visible{outline:1px solid var(--ember);outline-offset:6px;color:var(--corona)}
 
+  /* scroll cue: a thread of light falling into the page */
+  .cue{position:fixed;left:50%;bottom:calc(max(1.4rem,env(safe-area-inset-bottom)) + 3.4rem);width:1px;height:3.2rem;
+       transform:translateX(-50%);overflow:hidden;opacity:0;animation:appear 2s 4.6s ease forwards;pointer-events:none}
+  .cue::after{content:"";position:absolute;left:0;top:-100%;width:1px;height:100%;
+       background:linear-gradient(transparent,rgba(255,179,92,.9),transparent);animation:fall 2.6s 5s cubic-bezier(.6,0,.4,1) infinite}
+  @keyframes fall{to{top:100%}}
+
+  /* the story: one sentence at a time */
+  .story{position:fixed;left:0;right:0;bottom:clamp(5.5rem,15vh,9rem);display:grid;place-items:center;pointer-events:none}
+  .story p{grid-area:1/1;width:min(22ch,88vw);text-align:center;font-weight:300;
+       font-size:clamp(1.7rem,1.2rem + 2.4vw,3.2rem);line-height:1.18;letter-spacing:-.005em;text-wrap:balance;
+       font-variation-settings:"opsz" 60;color:var(--corona);opacity:0;will-change:opacity,transform,filter;
+       text-shadow:0 0 1.4em rgba(7,6,20,.9)}
+  .story p em{font-style:italic;color:var(--ember)}
+
+  /* the new age */
+  .finale{position:fixed;left:50%;top:var(--ring-y);transform:translate(-50%,-50%);display:flex;flex-direction:column;
+       align-items:center;gap:1.6rem;text-align:center;opacity:0;pointer-events:none;width:min(30ch,86vw)}
+  .finale .mark{font-family:"Unbounded",sans-serif;font-weight:200;font-size:max(13px,3.6vmin);letter-spacing:.42em;margin-right:-.42em;
+       line-height:1;text-shadow:0 0 .6em rgba(143,220,255,.6),0 0 2.4em rgba(95,200,255,.35)}
+  .finale p{font-style:italic;font-weight:300;font-size:clamp(1.02rem,1.05rem + .35vw,1.38rem);line-height:1.55;color:var(--quiet);text-wrap:balance}
+
   @keyframes appear{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
   @keyframes converge{from{opacity:0;letter-spacing:1.4em;margin-right:-1.4em;filter:blur(10px)}to{opacity:1;letter-spacing:.42em;margin-right:-.42em;filter:none}}
   @keyframes jolt{0%,100%{transform:translate(-50%,-50%)}20%{transform:translate(calc(-50% - 2px),calc(-50% + 1px))}40%{transform:translate(calc(-50% + 3px),calc(-50% - 1px))}60%{transform:translate(calc(-50% - 2px),calc(-50% - 1px))}80%{transform:translate(calc(-50% + 1px),calc(-50% + 1px))}}
 
   @media (max-aspect-ratio:3/4){
     :root{--ring-r:40vmin}
-    h1{font-size:max(13px,4.6vmin)}
+    h1,.finale .mark{font-size:max(13px,4.6vmin)}
     .line{top:calc(var(--ring-y) + var(--ring-r) + 3rem)}
   }
   @media (prefers-reduced-motion:reduce){
-    h1,.line,.edge{animation:none;opacity:1}
+    h1,.line,.edge,.cue{animation:none;opacity:1}
+    .cue::after{animation:none;top:0}
   }
 </style>
 </head>
@@ -82,11 +107,28 @@
   <canvas id="arcs" aria-hidden="true"></canvas>
 
   <main>
-    <div class="core" id="core">
-      <h1>KALPANTARA</h1>
+    <div id="hero">
+      <div class="core" id="core">
+        <h1>KALPANTARA</h1>
+      </div>
+      <p class="line">The stillness between two ages of the cosmos, when what comes next is already taking shape.</p>
+      <div class="cue" aria-hidden="true"></div>
     </div>
-    <p class="line">The stillness between two ages of the cosmos, when what comes next is already taking shape.</p>
+
+    <div class="story" id="story">
+      <p data-in=".07" data-out=".22">Every age burns brightest just before <em>it ends.</em></p>
+      <p data-in=".26" data-out=".40">Then the fire settles into stillness.</p>
+      <p data-in=".43" data-out=".57">Between two ages lies an interval. The cosmos holds its breath.</p>
+      <p data-in=".60" data-out=".75">In the quiet, something gathers.</p>
+      <p data-in=".79" data-out=".89">And a new age begins.</p>
+    </div>
+
+    <div class="finale" id="finale">
+      <p class="mark">KALPANTARA</p>
+      <p>Something new is taking shape.</p>
+    </div>
   </main>
+  <div class="track" aria-hidden="true"></div>
 
   <div class="edge">
     <a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a>
@@ -104,6 +146,10 @@ uniform float uK;     // seconds since shockwave
 uniform float uI;     // ignition 0..1
 uniform float uRad;   // ring radius
 uniform vec2  uC;     // ring centre
+uniform float uHeat;  // story: the age burns
+uniform float uDark;  // story: the interval
+uniform float uGath;  // story: something gathers
+uniform float uBirth; // story: a new age
 
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
@@ -163,12 +209,19 @@ void main(){
   neb*=smoothstep(.2,.9,nb)*1.35+.05;
   neb*=.55+.6*exp(-max(r-uRad,0.)*1.4);
 
+  // the age burns: plasma turns to fire
+  vec3 fire=vec3(1.,.38,.10)*nb*nb*1.9+vec3(1.,.7,.3)*pow(nb,5.)*1.4;
+  neb=mix(neb,fire+neb*.25,uHeat*.8);
+  // a new age: cold dawn light
+  vec3 dawn=vec3(.18,.62,1.)*smoothstep(.3,.9,nb)*.95+vec3(.85,.97,1.)*pow(nb,4.)*.7+vec3(.05,.12,.2)*o2.y;
+  neb=mix(neb,dawn,uBirth*.6);
+
   // standing waves radiating from the ring
   float out_=step(uRad,r);
   float rip=.5+.5*sin(r*62.-uT*1.15);
   neb*=1.+.16*rip*exp(-(r-uRad)*2.6)*out_;
 
-  vec3 col=neb+stars(q+o*.015)*(.35+.65*out_);
+  vec3 col=neb*(1.-.985*uDark)+stars(q+o*.015)*(.35+.65*out_)*(1.-.8*uDark);
 
   // ignition: light runs both ways from the top and closes the ring
   float lit=smoothstep(.15,1.,uI);
@@ -191,21 +244,21 @@ void main(){
   float corona=exp(-max(dr,0.)*8.)*step(0.,dr)*(.28+1.05*fil*fil);
   float inner=exp(-max(-dr,0.)*55.)*step(dr,0.);
 
-  vec3 hot=vec3(1.,.74,.44), mid=vec3(.64,.47,1.), cool=vec3(.36,.6,1.);
+  vec3 hot=mix(vec3(1.,.74,.44),vec3(.85,.97,1.),uBirth), mid=mix(mix(vec3(.64,.47,1.),vec3(1.,.45,.15),uHeat),vec3(.4,.8,1.),uBirth), cool=mix(vec3(.36,.6,1.),vec3(.3,.9,1.),uBirth);
   vec3 ringC=mix(hot,mid,smoothstep(0.,.045,dr));
   ringC=mix(ringC,cool,smoothstep(.045,.22,dr));
 
   vec2 sd=vec2(cos(uSA),sin(uSA));
   float near=pow(max(dot(dir,sd),0.),16.);
-  float energy=1.+pa*1.4+uS*(1.4+7.*near);
+  float energy=1.+pa*1.4+uS*(1.4+7.*near)+uHeat*1.1;
 
   vec3 ring=ringC*(corona*.62+inner*.55)*energy
            +mix(vec3(1.,.86,.66),vec3(1.),.6)*edge*(.8+.2*sin(a*3.+uT*.7)+.12*fil+.18*sin(a*24.-uT*3.1)*sin(a*5.+uT*.9))*energy;
-  ring*=ig;
+  ring*=ig*(1.-uDark);
   ring+=vec3(1.,.85,.6)*spark*(edge*4.+corona*2.);
 
   // the void inside
-  float voidM=smoothstep(rr-.003,rr-.09,r);
+  float voidM=(1.-smoothstep(rr-.09,rr-.003,r))*(1.-uDark);
   col*=mix(1.,.035,voidM);
   col*=lit;
   col+=vec3(.09,.06,.22)*voidM*(.18+.3*fbm(p*2.6+uT*.04))*lit;
@@ -216,6 +269,26 @@ void main(){
   col+=uS*glow*(neb*5.+vec3(.05,.06,.11))*(1.-voidM);
   col+=uS*.025*vec3(.6,.7,1.);
   col+=vec3(.55,.72,1.)*sw*.55;
+
+  // the interval: one seed of light, breathing
+  float rate=mix(.35,2.2,uGath);
+  float beat=.55+.45*sin(uT*rate*6.2832);
+  float seed=exp(-r*r*2600.)*1.4+exp(-r*22.)*.10+exp(-r*6.)*.03*uGath;
+  col+=vec3(1.,.9,.78)*uDark*seed*beat*(1.+1.6*uGath);
+  // slow waves moving out of the seed
+  float wave=pow(.5+.5*sin(r*26.-uT*.8),8.)*exp(-r*1.9);
+  col+=vec3(.45,.55,1.)*uDark*(1.-uGath*.6)*wave*.07;
+
+  // something gathers: light spirals inward
+  float lr=log(r+.002);
+  float sp=a+lr*2.4+uT*.45;
+  float arms=pow(.5+.5*sin(sp*3.),12.)*(.4+.9*fbm(vec2(sp*1.3,lr*3.-uT*.6)));
+  arms*=(1.-smoothstep(.04,.85,r))*smoothstep(.0,.03,r);
+  col+=mix(vec3(.45,.35,1.),vec3(1.,.85,.7),exp(-r*6.))*arms*uGath*uDark*.75;
+
+  // first light of the new age
+  float bloom=uBirth*(1.-uBirth)*4.;
+  col+=vec3(.8,.95,1.)*bloom*(exp(-r*3.)*.5+exp(-r*r*40.)*.6);
 
   col=1.-exp(-col*1.35);
   col*=1.-.5*dot(uv*.85,uv*.85);
@@ -235,7 +308,35 @@ void main(){
   const gl = field.getContext('webgl', {antialias:false, premultipliedAlpha:false, powerPreference:'high-performance'});
 
   let W, H, MN, dprA;
-  const st = { mx:0, my:0, tmx:0, tmy:0, mi:0, tmi:0, s:0, sa:Math.PI/2, k:99, i:reduce?1:0 };
+  const st = { mx:0, my:0, tmx:0, tmy:0, mi:0, tmi:0, s:0, sa:Math.PI/2, k:99, i:reduce?1:0, p:0, tp:0 };
+  const ss = (a,b,x) => { const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+  // story phases from scroll progress p (0..1)
+  const phase = p => {
+    const heat = ss(.05,.18,p)*(1-ss(.24,.36,p));
+    const coll = ss(.24,.40,p);
+    const gath = ss(.58,.76,p);
+    const birth = ss(.77,.90,p);
+    const dark = coll*(1-birth);
+    const rad = RAD*(1+.26*heat+.1*birth)*(1-dark) + .002*dark;
+    return {heat,dark,gath,birth,rad};
+  };
+  let PH = phase(0);
+  const hero = document.getElementById('hero'), finale = document.getElementById('finale');
+  const lines = [...document.querySelectorAll('.story p')].map(el => ({el, a:+el.dataset.in, b:+el.dataset.out}));
+  const readScroll = () => { const m = document.documentElement.scrollHeight - innerHeight; st.tp = m>0 ? scrollY/m : 0; };
+  addEventListener('scroll', readScroll, {passive:true});
+  function paintStory(p){
+    hero.style.opacity = 1-ss(.015,.07,p);
+    for(const L of lines){
+      const v = ss(L.a, L.a+.035, p)*(1-ss(L.b-.035, L.b, p));
+      L.el.style.opacity = v;
+      L.el.style.transform = `translateY(${(1-v)*(p<L.a+.035?14:-14)}px)`;
+      L.el.style.filter = `blur(${(1-v)*6}px)`;
+    }
+    const f = ss(.91,.97,p);
+    finale.style.opacity = f;
+    finale.style.pointerEvents = f>.5 ? 'auto' : 'none';
+  }
 
   // ---------- WebGL ----------
   let prog, U = {};
@@ -250,7 +351,7 @@ void main(){
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-      ['uR','uT','uM','uMI','uS','uSA','uK','uI','uRad','uC'].forEach(n => U[n] = gl.getUniformLocation(prog,n));
+      ['uR','uT','uM','uMI','uS','uSA','uK','uI','uRad','uC','uHeat','uDark','uGath','uBirth'].forEach(n => U[n] = gl.getUniformLocation(prog,n));
     } catch (e) { console.warn(e); prog = null; }
   }
   if (!prog) field.style.display = 'none';   // CSS gradient fallback shows through
@@ -264,7 +365,7 @@ void main(){
     if (prog) gl.viewport(0,0,field.width,field.height);
     dprA = Math.min(devicePixelRatio||1, 2);
     arcsCv.width = W*dprA; arcsCv.height = H*dprA;
-    if (reduce) draw(18);
+    if (reduce) { readScroll(); st.p=st.tp; PH=phase(st.p); paintStory(st.p); draw(18); }
   }
   addEventListener('resize', resize);
 
@@ -315,16 +416,25 @@ void main(){
     const ang = angle ?? Math.random()*Math.PI*2;
     st.s = 1; st.sa = ang;
     if (withShock) st.k = 0;
-    const [sx,sy]=toScreen(C[0]+Math.cos(ang)*RAD, C[1]+Math.sin(ang)*RAD);
-    const reach=MN*(.16+Math.random()*.2), spread=(Math.random()-.5)*.5;
+    const [sx,sy]=toScreen(C[0]+Math.cos(ang)*PH.rad, C[1]+Math.sin(ang)*PH.rad);
+    const reach=MN*(.16+Math.random()*.2)*(1+PH.heat*.8), spread=(Math.random()-.5)*.5;
     const ex=sx+Math.cos(ang+spread)*reach, ey=sy-Math.sin(ang+spread)*reach;
     arcs.push({tree:jag(sx,sy,ex,ey,reach*.42,0), life:1});
     if (Math.random()<.5) setTimeout(()=>arcs.push({tree:jag(sx,sy,ex+(Math.random()-.5)*30,ey+(Math.random()-.5)*30,reach*.38,0),life:.75}), 70+Math.random()*60);
     core.classList.remove('jolt'); void core.offsetWidth; core.classList.add('jolt');
   }
 
+  function converge(){
+    const ang=Math.random()*Math.PI*2, R=.42+Math.random()*.12;
+    const [sx,sy]=toScreen(C[0]+Math.cos(ang)*R, C[1]+Math.sin(ang)*R);
+    const [ex,ey]=toScreen(C[0]+Math.cos(ang+.6)*.012, C[1]+Math.sin(ang+.6)*.012);
+    arcs.push({tree:jag(sx,sy,ex,ey,MN*R*.35,1), life:.8});
+    st.s=Math.max(st.s,.35); st.sa=ang;
+  }
+
   if (!reduce) addEventListener('pointerdown', e => {
     if (e.target.closest('a')) return;
+    if (PH.dark>.5) { converge(); return; }
     const [fx,fy]=toField(e.clientX,e.clientY);
     strike(Math.atan2(fy-C[1], fx-C[0]), true);
   });
@@ -340,13 +450,18 @@ void main(){
     gl.uniform1f(U.uSA, st.sa);
     gl.uniform1f(U.uK, st.k);
     gl.uniform1f(U.uI, st.i);
-    gl.uniform1f(U.uRad, RAD);
+    gl.uniform1f(U.uRad, PH.rad);
+    gl.uniform1f(U.uHeat, PH.heat);
+    gl.uniform1f(U.uDark, PH.dark);
+    gl.uniform1f(U.uGath, PH.gath);
+    gl.uniform1f(U.uBirth, PH.birth);
     gl.uniform2f(U.uC, C[0], C[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  readScroll(); st.p = st.tp;
   resize();
-  if (reduce) return;
+  if (reduce) { addEventListener('scroll', () => { readScroll(); st.p=st.tp; PH=phase(st.p); paintStory(st.p); draw(18); }, {passive:true}); return; }
 
   const t0 = performance.now();
   let last = t0, nextStrike = 5200;
@@ -359,8 +474,24 @@ void main(){
     if (st.s>.05 && Math.random()<.12) st.s*=.45; // flicker
     st.k += dt/1000;
 
+    // scroll drives the story, eased so it feels like drift rather than steps
+    st.p += (st.tp-st.p)*Math.min(1, dt/180);
+    const wasBorn = PH.birth;
+    PH = phase(st.p);
+    paintStory(st.p);
+    if (wasBorn < .15 && PH.birth >= .15) { st.k = 0; st.s = 1; }   // the new ring rings out
+
     nextStrike -= dt;
-    if (nextStrike<=0 && t>4){ strike(null, Math.random()<.35); nextStrike = 8000+Math.random()*9000; }
+    if (nextStrike<=0 && t>4){
+      if (PH.dark > .6) {
+        if (PH.gath > .2) converge();
+        nextStrike = PH.gath > .2 ? 380+Math.random()*900*(1.2-PH.gath) : 1500;
+      } else if (PH.heat > .3) {
+        strike(null, Math.random()<.25); nextStrike = 500+Math.random()*1300*(1.3-PH.heat);
+      } else {
+        strike(null, Math.random()<.35); nextStrike = 8000+Math.random()*9000;
+      }
+    }
 
     draw(t);
 
