@@ -28,7 +28,7 @@
   html{background:var(--space);color:var(--light)}
   body{font-family:"Newsreader",Georgia,serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;
        background:radial-gradient(ellipse 70% 60% at 55% 45%,#0d0e13 0%,var(--space) 70%) fixed}
-  .track{height:1150vh}
+  .track{height:1050vh}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   .grain{position:fixed;inset:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
@@ -56,6 +56,7 @@
       transform:translateY(var(--dy,0px));opacity:0;pointer-events:none;will-change:opacity,transform}
   .yr{font-weight:300;font-size:clamp(2.6rem,1.6rem + 3.2vw,5.2rem);line-height:1;letter-spacing:-.02em;color:var(--ember);
       font-variant-numeric:lining-nums tabular-nums;font-variation-settings:"opsz" 72}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .rail{position:fixed;right:clamp(1.2rem,3vw,2.6rem);top:50%;transform:translateY(-50%);list-style:none;
         display:flex;flex-direction:column;gap:.95rem;opacity:0;pointer-events:none;font-variant-numeric:lining-nums tabular-nums}
   .rail li{display:flex;justify-content:flex-end}
@@ -91,16 +92,7 @@
       <div class="contact"><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></div>
     </section>
 
-    <section class="ch" aria-label="1938: The atom is split"><p class="yr">1938</p></section>
-    <section class="ch" aria-label="1947: The transistor"><p class="yr">1947</p></section>
-    <section class="ch" aria-label="1958: The integrated circuit"><p class="yr">1958</p></section>
-    <section class="ch" aria-label="1969: The first network message"><p class="yr">1969</p></section>
-    <section class="ch" aria-label="2007: The smartphone"><p class="yr">2007</p></section>
-    <section class="ch" aria-label="2009: Self-driving cars"><p class="yr">2009</p></section>
-    <section class="ch" aria-label="2017: Language models"><p class="yr">2017</p></section>
-    <section class="ch" aria-label="2019: Quantum computing"><p class="yr">2019</p></section>
-    <section class="ch" aria-label="2022: Fusion ignition"><p class="yr">2022</p></section>
-    <section class="ch" aria-label="2024: Robots"><p class="yr">2024</p></section>
+    <p class="sr">From the atom to the chip, the network, the phone, intelligence, quantum, machines that see and act, and fusion: each age shapes the next.</p>
 
     <section id="finale">
       <div class="ringtext"><p class="mark">KALPANTARA</p></div>
@@ -109,7 +101,7 @@
     </section>
 
     <ol class="rail" aria-hidden="true">
-      <li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li>
+      <li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li>
     </ol>
   </main>
   <div class="track" aria-hidden="true"></div>
@@ -130,12 +122,13 @@ float glow(float m, vec3 q, float acc, float s){
 uniform vec2 uSc, uOff;
 varying float vAcc, vA;
 void main(){
-  float tt = clamp((uT - s*.35)/.65, 0., 1.);
+  float w = clamp((a.x+b.x)*.3+.5, 0., 1.);            // a front sweeps across the form
+  float tt = clamp((uT - (w*.62 + s*.06))/.32, 0., 1.);
   tt = tt*tt*(3.-2.*tt);
   vec3 p = mix(a.xyz, b.xyz, tt);
   float g = mix(glow(uMA,a.xyz,a.w,s), glow(uMB,b.xyz,b.w,s), tt);
   float m = sin(3.14159*tt)*uTurb;
-  p += vec3(sin(s*129.1+uTime*.55+p.y*3.1), sin(s*71.7+uTime*.47+p.z*2.7), sin(s*37.3+uTime*.61+p.x*2.9))*m*.3;
+  p += vec3(sin(s*129.1+uTime*.55+p.y*3.1), sin(s*71.7+uTime*.47+p.z*2.7), sin(s*37.3+uTime*.61+p.x*2.9))*m*.05;
   p += vec3(sin(uTime*.9+s*40.), sin(uTime*.7+s*57.), sin(uTime*.8+s*23.))*.003;
   p *= uScale;
   float cy=cos(uYaw), sy=sin(uYaw);  p = vec3(cy*p.x+sy*p.z, p.y, -sy*p.x+cy*p.z);
@@ -167,7 +160,7 @@ void main(){
   const hero = document.getElementById('hero'), finale = document.getElementById('finale');
   const chapters = [...document.querySelectorAll('.ch')];
   const rail = document.querySelector('.rail'), railItems = [...rail.children];
-  const LAST = chapters.length + 1;
+  const LAST = 10;   // forms: the ring, nine steps of the thread, the ring again
   const ss = (a,b,x) => { const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
   const lerp = (a,b,t) => a+(b-a)*t;
 
@@ -305,10 +298,18 @@ void main(){
     segs(F, share(.28), O, .0025, 0);
     segs(F, share(.08), rrect(0,0,d,w-.05,h-.05,.08), .002, 0);
     segs(F, share(.04), rrect(0,h/2-.07,d,.15,.035,.017,6), .002, 0);
-    const icons=[];
-    for(let r=0;r<5;r++)for(let c=0;c<4;c++) icons.push(rrect(-.195+c*.13,.38-r*.15,d,.088,.088,.022,5));
-    for(let c=0;c<4;c++) icons.push(rrect(-.195+c*.13,-.5,d,.088,.088,.022,5));
-    icons.forEach((ic,i)=>segs(F, share(.4/icons.length), ic, .002, (i*5)%7===0?1:0));
+    // the world, folded into the hand
+    const gc=[0,.08,d], gr=.2, gl=[];
+    gl.push(...circle(gc,[1,0,0],[0,1,0],gr,90));
+    for(const k of [.35,.7]) gl.push(...circle(gc,[k,0,0],[0,1,0],gr,70));
+    for(const la of [-.45,0,.45]) gl.push(...circle([0,gc[1]+Math.sin(la)*gr,d],[1,0,0],[0,0,1],Math.cos(la)*gr,60).map(sg=>[sg[0],sg[1],d,sg[3],sg[4],d]));
+    segs(F, share(.18), gl, .0018, 0);
+    for(let k=0;k<7;k++){ const a0=R()*TAU, a1=a0+.8+R()*1.6, r0=gr*Math.sqrt(R()), r1=gr*Math.sqrt(R()), arc=[];
+      const p0=[Math.cos(a0)*r0, gc[1]+Math.sin(a0)*r0], p1=[Math.cos(a1)*r1, gc[1]+Math.sin(a1)*r1];
+      let pv=null; for(let i=0;i<=20;i++){ const t=i/20, x=p0[0]+(p1[0]-p0[0])*t, y=p0[1]+(p1[1]-p0[1])*t+Math.sin(Math.PI*t)*.06, z=d+Math.sin(Math.PI*t)*.04;
+        if(pv) arc.push([...pv,x,y,z]); pv=[x,y,z]; }
+      segs(F, share(.016), arc, .0015, 1); }
+    for(let c=0;c<4;c++) segs(F, share(.025), rrect(-.195+c*.13,-.5,d,.088,.088,.022,5), .002, c===1?1:0);
     return F.dust(1,1.1,.6);
   }
   // 2017: the neural network
@@ -405,7 +406,7 @@ void main(){
   }
   // 2022: fusion, a tokamak
   function tokamak(){
-    const F=new Form(), Rm=.72, r=.27;
+    const F=new Form(), Rm=.84, r=.25;
     const P=(ph,th,rr)=>[(Rm+rr*Math.cos(th))*Math.cos(ph), rr*Math.sin(th), (Rm+rr*Math.cos(th))*Math.sin(ph)];
     for(let k=0;k<share(.42);k++){ const line=k%12, ph=R()*TAU, th=line/12*TAU+ph*3.2; const p=P(ph,th,r); F.push(p[0]+G()*.002,p[1]+G()*.002,p[2]+G()*.002,0); }
     for(let k=0;k<share(.26);k++){ const ph=R()*TAU, rr=Math.abs(G())*.06, th=R()*TAU; const p=P(ph,th,rr); F.push(p[0],p[1],p[2],1); }
@@ -415,15 +416,26 @@ void main(){
   }
   function cloud(){ const F=new Form(); return F.dust(1.6,1.1,1.1); }
 
-  const forms = [ring(), atom(), wafer(), chip(), globe(), phone(), lidar(), neural(), bloch(), tokamak(), robot(), ring()];
+  // order every form left to right, so each particle travels a short way to its place in the next form
+  function zsort(d){
+    const part=v=>{ v&=1023; v=(v|(v<<16))&0x30000FF; v=(v|(v<<8))&0x300F00F; v=(v|(v<<4))&0x30C30C3; v=(v|(v<<2))&0x9249249; return v; };
+    const q=v=>Math.max(0,Math.min(1023,Math.round((v+1.7)/3.4*1023)));
+    const idx=new Uint32Array(N), key=new Float64Array(N);
+    for(let i=0;i<N;i++){ idx[i]=i; key[i]=q(d[i*4])*2048+q(d[i*4+1])*.5+part(0); }
+    idx.sort((a,b)=>key[a]-key[b]);
+    const o=new Float32Array(N*4);
+    for(let i=0;i<N;i++){ const k=idx[i]*4; o.set(d.subarray(k,k+4), i*4); }
+    return o;
+  }
+  const forms = [ring(), atom(), chip(), globe(), phone(), neural(), bloch(), lidar(), robot(), tokamak(), ring()].map(zsort);
   // how each form glows: 0 still, 1 lidar pulse, 2 signal flow, 3 sheen, 4 breathing energy, 5 travelling light
-  const MODE = [5,4,3,3,4,3,1,2,4,4,3,5];
+  const MODE = [5,4,3,4,4,2,4,1,3,4,5];
   const CLOUD = cloud();
 
   // [pitch, yawBase, spin rad/s, yawWeight, scale]
   const VIEW = [   // [pitch, yaw, spin rad/s, sway, scale]
-    [0,0,0,0,1], [.35,0,.16,0,1], [1.05,0,.05,0,1], [.95,.3,.07,0,1.02], [.28,0,.1,0,.98], [.1,-.3,0,.35,1.05],
-    [.5,.4,.06,0,1.05], [.04,0,0,.28,1.02], [.32,0,.15,0,.95], [.55,0,.1,0,1], [.12,.35,0,.45,1.02], [0,0,0,0,1.02]
+    [0,0,0,0,1], [.35,0,.16,0,1], [.95,.3,.07,0,1.02], [.28,0,.1,0,.98], [.1,-.3,0,.35,1.05],
+    [.04,0,0,.28,1.02], [.32,0,.15,0,.95], [.5,.4,.06,0,1.05], [.12,.35,0,.45,1.02], [.62,0,.1,0,1], [0,0,0,0,1.02]
   ];
 
   let prog, U={}, bufs=[], cloudBuf, seedBuf, starBuf, starSeed; const NS=1600;
