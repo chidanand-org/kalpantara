@@ -28,7 +28,7 @@
   html{background:var(--space);color:var(--light)}
   body{font-family:"Newsreader",Georgia,serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;
        background:radial-gradient(ellipse 70% 60% at 55% 45%,#0d0e13 0%,var(--space) 70%) fixed}
-  .track{height:1050vh}
+  .track{height:560vh}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   .grain{position:fixed;inset:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
@@ -92,7 +92,7 @@
       <div class="contact"><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></div>
     </section>
 
-    <p class="sr">The atom, the chip, the network and the phone build the ground. Then intelligence appears, and flows into everything that follows: machines that see and act, quantum computing, fusion. The age that began still now moves with thought.</p>
+    <p class="sr">Silicon and the network build the ground. Then intelligence appears, and flows into everything that follows: quantum computing, fusion, and the age to come.</p>
 
     <section id="finale">
       <div class="ringtext"><p class="mark">KALPANTARA</p></div>
@@ -101,7 +101,7 @@
     </section>
 
     <ol class="rail" aria-hidden="true">
-      <li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li>
+      <li></li><li></li><li></li><li></li><li></li>
     </ol>
   </main>
   <div class="track" aria-hidden="true"></div>
@@ -166,7 +166,7 @@ void main(){
   const hero = document.getElementById('hero'), finale = document.getElementById('finale');
   const chapters = [...document.querySelectorAll('.ch')];
   const rail = document.querySelector('.rail'), railItems = [...rail.children];
-  const LAST = 10;   // forms: the ring, nine steps of the thread, the ring again
+  const LAST = 6;    // forms: the ring, five steps of the thread, the ring again
   const ss = (a,b,x) => { const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
   const lerp = (a,b,t) => a+(b-a)*t;
 
@@ -215,44 +215,7 @@ void main(){
     for(let k=0;k<share(.26);k++){ const t=R()*TAU, r=1+Math.abs(G())*.085*(R()<.8?1:-.45); F.push(Math.cos(t)*r,Math.sin(t)*r,G()*.03, R()<.35?.85:0); }
     return F.dust(1.5,1.1,.4);
   }
-  // 1938: the atom
-  function atom(){
-    const F=new Form(), nuc=[];
-    while(nuc.length<34){ const p=[G()*.08,G()*.08,G()*.08]; if(Math.hypot(...p)<.16) nuc.push(p); }
-    for(let k=0;k<share(.24);k++){ const n=nuc[k%nuc.length]; F.push(n[0]+G()*.024,n[1]+G()*.024,n[2]+G()*.024, (k%nuc.length)%2?1:.35); }
-    const orb=[];
-    for(let o=0;o<3;o++){
-      const az=o*Math.PI/3, be=.55+o*.5, l=[];
-      let prev=null;
-      for(let i=0;i<=120;i++){
-        const t=i/120*TAU; let x=Math.cos(t), y=Math.sin(t)*.34, z=0;
-        [y,z]=[y*Math.cos(be), y*Math.sin(be)];
-        [x,y]=[x*Math.cos(az)-y*Math.sin(az), x*Math.sin(az)+y*Math.cos(az)];
-        if(prev) l.push([...prev,x,y,z]); prev=[x,y,z];
-      }
-      orb.push(l);
-    }
-    for(const l of orb) segs(F, share(.18), l, .005, 0);
-    orb.forEach((l,o)=>{ const s=l[o*37]; blob(F, share(.022), [s[0],s[1],s[2]], .022, 0); });
-    return F.dust(1.3,1,1);
-  }
-  // 1947: the silicon wafer
-  function wafer(){
-    const F=new Form(), r=.95, cell=.15, rim=[], grid=[], dies=[];
-    const nt=.035, na=Math.PI/2;
-    rim.push(...circle([0,0,0],[1,0,0],[0,0,1],r,180,1));
-    rim.push(...circle([0,-.03,0],[1,0,0],[0,0,1],r,180,1));
-    for(let x=-r+cell/2; x<r; x+=cell){ const h=Math.sqrt(Math.max(0,r*r-x*x))-.04; if(h>0) grid.push([x,0,-h,x,0,h],[-h,0,x,h,0,x]); }
-    for(let i=-7;i<=7;i++) for(let j=-7;j<=7;j++){
-      const x=i*cell+cell, z=j*cell+cell; if(Math.hypot(Math.abs(x)+cell/2,Math.abs(z)+cell/2)<r-.03) dies.push([x-cell/2,z-cell/2]);
-    }
-    segs(F, share(.18), rim, .002, 0);
-    segs(F, share(.34), grid, .0016, 0);
-    for(let k=0;k<share(.42);k++){ const d=dies[k%dies.length], lit=((k%dies.length)*7)%5===0;
-      F.push(d[0]+(R()-.5)*cell*.72, 0, d[1]+(R()-.5)*cell*.72, lit?1:.25); }
-    return F.dust(1.3,.6,1.3);
-  }
-  // 1958: the integrated circuit
+  // silicon: the integrated circuit
   function chip(){
     const F=new Form(), y=0, S=.72, L=[], P=[], C=[], Tr=[];
     const sq=(h,yy)=>[[-h,yy,-h,h,yy,-h],[h,yy,-h,h,yy,h],[h,yy,h,-h,yy,h],[-h,yy,h,-h,yy,-h]];
@@ -276,7 +239,7 @@ void main(){
     segs(F, share(.4), Tr, .0025, 0);
     return F.dust(1.2,.5,1.2);
   }
-  // 1969: the network
+  // connection: the network
   function globe(){
     const F=new Form(), r=.82, grid=[];
     for(let la=-60;la<=60;la+=20){ const a=la*Math.PI/180; grid.push(...circle([0,Math.sin(a)*r,0],[1,0,0],[0,0,1],Math.cos(a)*r,90)); }
@@ -296,29 +259,7 @@ void main(){
     for(let k=0;k<share(.1);k++){ const e=ends[k%ends.length]; F.push(e[0]*r+G()*.012,e[1]*r+G()*.012,e[2]*r+G()*.012,1); }
     return F.dust(1.3,1,1);
   }
-  // 2007: the smartphone
-  function phone(){
-    const F=new Form(), w=.6, h=1.24, d=.036, O=[];
-    O.push(...rrect(0,0,d,w,h,.1),...rrect(0,0,-d,w,h,.1));
-    for(const [x,y] of [[w/2,.45],[-w/2,.45],[w/2,-.45],[-w/2,-.45],[0,h/2],[0,-h/2]]) O.push([x,y,-d,x,y,d]);
-    segs(F, share(.28), O, .0025, 0);
-    segs(F, share(.08), rrect(0,0,d,w-.05,h-.05,.08), .002, 0);
-    segs(F, share(.04), rrect(0,h/2-.07,d,.15,.035,.017,6), .002, 0);
-    // the world, folded into the hand
-    const gc=[0,.08,d], gr=.2, gl=[];
-    gl.push(...circle(gc,[1,0,0],[0,1,0],gr,90));
-    for(const k of [.35,.7]) gl.push(...circle(gc,[k,0,0],[0,1,0],gr,70));
-    for(const la of [-.45,0,.45]) gl.push(...circle([0,gc[1]+Math.sin(la)*gr,d],[1,0,0],[0,0,1],Math.cos(la)*gr,60).map(sg=>[sg[0],sg[1],d,sg[3],sg[4],d]));
-    segs(F, share(.18), gl, .0018, 0);
-    for(let k=0;k<7;k++){ const a0=R()*TAU, a1=a0+.8+R()*1.6, r0=gr*Math.sqrt(R()), r1=gr*Math.sqrt(R()), arc=[];
-      const p0=[Math.cos(a0)*r0, gc[1]+Math.sin(a0)*r0], p1=[Math.cos(a1)*r1, gc[1]+Math.sin(a1)*r1];
-      let pv=null; for(let i=0;i<=20;i++){ const t=i/20, x=p0[0]+(p1[0]-p0[0])*t, y=p0[1]+(p1[1]-p0[1])*t+Math.sin(Math.PI*t)*.06, z=d+Math.sin(Math.PI*t)*.04;
-        if(pv) arc.push([...pv,x,y,z]); pv=[x,y,z]; }
-      segs(F, share(.016), arc, .0015, 1); }
-    for(let c=0;c<4;c++) segs(F, share(.025), rrect(-.195+c*.13,-.5,d,.088,.088,.022,5), .002, c===1?1:0);
-    return F.dust(1,1.1,.6);
-  }
-  // 2017: the neural network
+  // the mind: the neural network
   function neural(){
     const F=new Form(), counts=[4,8,12,12,8,4], layers=[], E=[];
     counts.forEach((n,l)=>{
@@ -335,7 +276,7 @@ void main(){
     for(let k=0;k<share(.05);k++){ const n=all[k%all.length]; F.push(n[0]+G()*.008,n[1]+G()*.008,n[2],1); }
     return F.dust(1.4,1,1);
   }
-  // 2019: the qubit
+  // beyond certainty: the qubit
   function bloch(){
     const F=new Form(), r=.78, W=[];
     W.push(...circle([0,0,0],[1,0,0],[0,0,1],r,120),...circle([0,0,0],[1,0,0],[0,1,0],r,120),...circle([0,0,0],[0,0,1],[0,1,0],r,120));
@@ -350,67 +291,7 @@ void main(){
     blob(F, share(.02), [0,r,0], .02, 0); blob(F, share(.02), [0,-r,0], .02, 0);
     return F.dust(1.2,1.2,1.2);
   }
-  // 2020s: lidar sweep around a car
-  function lidar(){
-    const F=new Form(), gy=-.22;
-    const obs=[{x:.62,z:.35,w:.22,d:.42,h:.16},{x:-.55,z:-.5,w:.22,d:.44,h:.15},{x:.05,z:-1.0,w:.24,d:.42,h:.17},{x:-.75,z:.55,w:.06,d:.06,h:.3},{x:.85,z:-.45,w:.06,d:.06,h:.3}];
-    const hit=(x,z)=>obs.find(o=>Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2);
-    const shadow=(a,rr)=>obs.some(o=>{ const da=Math.atan2(o.z,o.x), dist=Math.hypot(o.x,o.z), half=Math.atan2(Math.max(o.w,o.d)/2,dist);
-      const df=Math.abs(((a-da+Math.PI)%TAU+TAU)%TAU-Math.PI); return df<half && rr>dist; });
-    let k=0;
-    while(k<share(.62)){
-      const ring=Math.floor(R()*16), rr=.2+ring*.08, a=R()*TAU, x=Math.cos(a)*rr, z=Math.sin(a)*rr;
-      if(shadow(a,rr)) continue;
-      const o=hit(x,z);
-      F.push(x+G()*.002, o?gy+o.h*R():gy, z+G()*.002, 0); k++;
-    }
-    const car=[], L=.26, Wd=.12, H=.09, top=gy+H;
-    const box=(x0,x1,y0,y1,z0,z1)=>[[x0,y0,z0,x1,y0,z0],[x1,y0,z0,x1,y0,z1],[x1,y0,z1,x0,y0,z1],[x0,y0,z1,x0,y0,z0],
-      [x0,y1,z0,x1,y1,z0],[x1,y1,z0,x1,y1,z1],[x1,y1,z1,x0,y1,z1],[x0,y1,z1,x0,y1,z0],[x0,y0,z0,x0,y1,z0],[x1,y0,z0,x1,y1,z0],[x1,y0,z1,x1,y1,z1],[x0,y0,z1,x0,y1,z1]];
-    car.push(...box(-L,L,gy+.02,top,-Wd,Wd));
-    car.push([-.12,top,-Wd*.85,.08,top+.07,-Wd*.7],[-.12,top,Wd*.85,.08,top+.07,Wd*.7],[.08,top+.07,-Wd*.7,.08,top+.07,Wd*.7],[.08,top+.07,-Wd*.7,.17,top,-Wd*.85],[.08,top+.07,Wd*.7,.17,top,Wd*.85],[-.12,top,-Wd*.85,-.12,top,Wd*.85]);
-    segs(F, share(.16), car, .002, 1);
-    const beams=obs.map(o=>[0,top+.08,0,o.x,gy+o.h*.6,o.z]);
-    segs(F, share(.05), beams, .002, .7);
-    return F.dust(1.3,.5,1.3);
-  }
-  // 2024: robots, an articulated arm
-  function tube(F,n,a,b,rad,acc){
-    const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], L=Math.hypot(...d), dn=d.map(v=>v/L);
-    let up=Math.abs(dn[1])>.9?[1,0,0]:[0,1,0];
-    let u=[dn[1]*up[2]-dn[2]*up[1], dn[2]*up[0]-dn[0]*up[2], dn[0]*up[1]-dn[1]*up[0]]; const ul=Math.hypot(...u); u=u.map(v=>v/ul);
-    const v=[dn[1]*u[2]-dn[2]*u[1], dn[2]*u[0]-dn[0]*u[2], dn[0]*u[1]-dn[1]*u[0]];
-    for(let k=0;k<n;k++){
-      let t,th; if(R()<.72){ t=R(); th=Math.floor(R()*12)/12*TAU; } else { t=Math.floor(R()*7)/6; th=R()*TAU; }
-      const c=Math.cos(th)*rad, sn=Math.sin(th)*rad;
-      F.push(a[0]+d[0]*t+u[0]*c+v[0]*sn, a[1]+d[1]*t+u[1]*c+v[1]*sn, a[2]+d[2]*t+u[2]*c+v[2]*sn, acc);
-    }
-  }
-  function robot(){
-    const F=new Form(), ox=-.25;
-    const P=(x,y,z=0)=>[x+ox,y,z];
-    const base=P(0,-.78), sh=P(0,-.42), el=P(.42,.22), wr=P(.88,.02), tip=P(.88,-.2);
-    segs(F, share(.08), [...circle(P(0,-.82),[1,0,0],[0,0,1],.3,90),...circle(P(0,-.72),[1,0,0],[0,0,1],.24,90)], .002, 0);
-    tube(F, share(.08), base, sh, .14, 0);
-    tube(F, share(.22), sh, el, .065, 0);
-    tube(F, share(.17), el, wr, .05, 0);
-    tube(F, share(.05), wr, tip, .03, 0);
-    for(const [j,r] of [[sh,.11],[el,.09],[wr,.07]]){
-      segs(F, share(.035), [...circle([j[0],j[1],j[2]-.08],[1,0,0],[0,1,0],r,60),...circle([j[0],j[1],j[2]+.08],[1,0,0],[0,1,0],r,60)], .002, 1);
-      tube(F, share(.015), [j[0],j[1],j[2]-.08], [j[0],j[1],j[2]+.08], r, .6);
-    }
-    const g=tip;
-    segs(F, share(.06), [[g[0]-.08,g[1],g[2],g[0]+.08,g[1],g[2]],[g[0]-.08,g[1],g[2],g[0]-.06,g[1]-.16,g[2]],[g[0]+.08,g[1],g[2],g[0]+.06,g[1]-.16,g[2]],
-      [g[0]-.06,g[1]-.16,g[2],g[0]-.03,g[1]-.2,g[2]],[g[0]+.06,g[1]-.16,g[2],g[0]+.03,g[1]-.2,g[2]]], .003, .7);
-    // the object it is placing
-    const cx=g[0], cy=-.62, h=.07;
-    segs(F, share(.05), [[cx-h,cy-h,-h,cx+h,cy-h,-h],[cx+h,cy-h,-h,cx+h,cy-h,h],[cx+h,cy-h,h,cx-h,cy-h,h],[cx-h,cy-h,h,cx-h,cy-h,-h],
-      [cx-h,cy+h,-h,cx+h,cy+h,-h],[cx+h,cy+h,-h,cx+h,cy+h,h],[cx+h,cy+h,h,cx-h,cy+h,h],[cx-h,cy+h,h,cx-h,cy+h,-h],
-      [cx-h,cy-h,-h,cx-h,cy+h,-h],[cx+h,cy-h,-h,cx+h,cy+h,-h],[cx+h,cy-h,h,cx+h,cy+h,h],[cx-h,cy-h,h,cx-h,cy+h,h]], .002, 1);
-    for(let k=0;k<share(.1);k++){ const a=R()*TAU, rr=Math.sqrt(R())*1.1; F.push(Math.cos(a)*rr, -.82+G()*.002, Math.sin(a)*rr*.8, 0); }
-    return F.dust(1.3,1,1);
-  }
-  // 2022: fusion, a tokamak
+  // a star: fusion, a tokamak
   function tokamak(){
     const F=new Form(), Rm=.84, r=.25;
     const P=(ph,th,rr)=>[(Rm+rr*Math.cos(th))*Math.cos(ph), rr*Math.sin(th), (Rm+rr*Math.cos(th))*Math.sin(ph)];
@@ -433,17 +314,15 @@ void main(){
     for(let i=0;i<N;i++){ const k=idx[i]*4; o.set(d.subarray(k,k+4), i*4); }
     return o;
   }
-  const forms = [ring(), atom(), chip(), globe(), phone(), neural(), lidar(), robot(), bloch(), tokamak(), ring()].map(zsort);
-  // the turning point: from the mind (index 5) on, intelligence is present in every form
-  const AI = [0,0,0,0,0,1,1,1,1,1,1];
-  // how each form glows: 0 still, 1 lidar pulse, 2 signal flow, 3 sheen, 4 breathing energy, 5 travelling light
-  const MODE = [0,4,3,4,4,2,1,3,4,4,5];
+  const forms = [ring(), chip(), globe(), neural(), bloch(), tokamak(), ring()].map(zsort);
+  // the turning point: from the mind (index 3) on, intelligence is present in every form
+  const AI = [0,0,0,1,1,1,1];
+  // how each form glows: 0 still, 2 signal flow, 3 sheen, 4 breathing energy, 5 travelling light
+  const MODE = [0,3,4,2,4,4,5];
   const CLOUD = cloud();
 
-  // [pitch, yawBase, spin rad/s, yawWeight, scale]
   const VIEW = [   // [pitch, yaw, spin rad/s, sway, scale]
-    [0,0,0,0,1], [.35,0,.16,0,1], [.95,.3,.07,0,1.02], [.28,0,.1,0,.98], [.1,-.3,0,.35,1.05],
-    [.04,0,0,.28,1.02], [.5,.4,.06,0,1.05], [.12,.35,0,.45,1.02], [.32,0,.15,0,.95], [.62,0,.1,0,1], [0,0,0,0,1.02]
+    [0,0,0,0,1], [.95,.3,.07,0,1.02], [.28,0,.1,0,.98], [.04,0,0,.28,1.02], [.32,0,.15,0,.95], [.62,0,.1,0,1], [0,0,0,0,1.02]
   ];
 
   let prog, U={}, bufs=[], cloudBuf, seedBuf, starBuf, starSeed; const NS=1600;
