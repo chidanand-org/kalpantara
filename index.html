@@ -62,16 +62,14 @@
          text-align:center;font-weight:300;font-size:clamp(1.15rem,1rem + .7vw,1.6rem);line-height:1.45;
          color:var(--light);text-wrap:balance;opacity:0;visibility:hidden;pointer-events:none}
   .sys{position:fixed;left:0;top:0;margin:0;list-style:none;pointer-events:none;opacity:0;visibility:hidden}
-  .sys li{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:clamp(.72rem,.68rem + .2vw,.9rem);
+  .sys li{position:absolute;left:0;top:0;will-change:transform;transform:translate(-50%,0);white-space:nowrap;font-size:clamp(.72rem,.68rem + .2vw,.9rem);
           letter-spacing:.04em;color:var(--quiet)}
   .sys li{transition:color .4s}
   .sys li.on{color:var(--light)}
   .sys li::after{content:"";position:absolute;left:15%;right:15%;bottom:-.35em;height:1px;background:var(--ember);transform:scaleX(0);transition:transform .5s}
   .sys li.on::after{transform:scaleX(1)}
-  html{scroll-snap-type:y proximity}
   .track{position:relative}
   main{position:relative;z-index:1}
-  .snap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .rail{position:fixed;right:clamp(1.2rem,3vw,2.6rem);top:50%;transform:translateY(-50%);list-style:none;
         display:flex;flex-direction:column;gap:.95rem;opacity:0;pointer-events:none;font-variant-numeric:lining-nums tabular-nums}
@@ -127,7 +125,7 @@
       <li></li><li></li><li></li>
     </ol>
   </main>
-  <div class="track" aria-hidden="true"><i class="snap" style="top:0"></i><i class="snap" style="top:70vh"></i><i class="snap" style="top:140vh"></i><i class="snap" style="top:210vh"></i><i class="snap" style="top:280vh"></i></div>
+  <div class="track" aria-hidden="true"></div>
 
 <script id="vs" type="x-shader/x-vertex">
 // Every scene is a behaviour, computed live for each particle.
@@ -182,76 +180,68 @@ void ringP(float alive, out vec3 p, out float acc, out float br){
 }
 // how work runs today: cards that shuffle, stop and start, and go nowhere
 // how work runs today: everything presses toward one narrow gate, and only a trickle gets through
+// the same tasks, by hand, again and again: work circling in loops, only a trickle gets out
+vec3 loopC(float k){ float a = k*2.39996, rr = .155*sqrt(k+.5); return vec3(-.42 + cos(a)*rr*1.1, sin(a)*rr, (h1(k*3.7)-.5)*.2); }
 void jamP(out vec3 p, out float acc, out float br){
-  float G = .2, qe = pow(r.y, .75), a = TAU*r.z, rr = sqrt(fract(s*31.7));
-  float T = uTime*.85, tq = floor(T) + smoothstep(0., .35, fract(T));   // hold, release, shuffle forward
-  float ph = fract(h1(s*7.) + tq*.047), q;
-  bool passes = h1(s*3.) < .3;
-  if(ph < .12){ float e = ph/.12; e = 1.-(1.-e)*(1.-e); q = mix(1.6, qe, e); br = .3; }
-  else if(ph < .9){ q = qe*(1. - (ph-.12)/.78); br = .34 + .16*(1.-q); }
-  else { q = 0.; br = passes ? 1.1*(1.-.8*(ph-.9)*10.) : (1.-(ph-.9)*10.)*.9; }
-  float rad = (.025 + .5*min(q, 1.))*rr;
-  p = vec3(G - 1.05*q, cos(a)*rad, sin(a)*rad*.8);
-  p += vec3(sin(uTime*1.7+s*91.), sin(uTime*1.3+s*57.), sin(uTime*1.1+s*33.))*.012*min(q*3., 1.);
-  if(ph >= .9 && passes){ float e = (ph-.9)/.1; p = vec3(G + e*1.2, cos(a)*.01*rr, sin(a)*.01*rr); }
-  if(r.w > .95){ p = vec3(G + .01, cos(a)*.07, sin(a)*.07*.8); br = .7; }   // the narrow gate
-  else if(r.w > .925){ p = vec3(G - 1.05, cos(a)*.525, sin(a)*.525*.8); br = .22; }   // the wide mouth
-  else if(r.w > .9){ float g = TAU*floor(r.z*8.)/8., qq = r.y; p = vec3(G - 1.05*qq, cos(g), sin(g)*.8)*vec3(1., .025+.5*qq, .025+.5*qq); br = .14; }
   acc = 0.;
+  if(r.w < .965){
+    float k = floor(r.x*13.), R = .075 + .03*h1(k*5.1), tl = (h1(k*9.3)-.5)*1.4;
+    float a = TAU*(r.y + uTime*(.22 + .2*h1(k*2.3)));                  // each loop at its own pace, forever
+    vec3 q = vec3(cos(a), sin(a)*cos(tl), sin(a)*sin(tl))*(R + (r.z-.5)*.006);
+    p = loopC(k) + q;
+    br = .22 + 1.25*pow(fract(r.y + h1(k*1.9)), 7.);                   // a bright head running round
+  } else {                                                             // the trickle: a few drops escape
+    float d = floor(r.z*5.), u = fract(d/5. + uTime*.045);
+    vec3 j = (vec3(r.y, fract(r.y*17.3), fract(r.y*31.1))-.5)*.022;
+    p = vec3(.12 + u*1.5, 0., 0.) + j;
+    br = .9*smoothstep(0., .06, u)*(1. - smoothstep(.6, 1., u));
+  }
 }
-// systems that don't talk: each sealed in its own cube, busy at its own rhythm
+// every kind of business, each boxed in by the same loops
 void silosP(out vec3 p, out float acc, out float br){
   float i = floor(r.x*5.), hs = .17;
   vec3 C = boxC(i);
   float hv = uHov[int(i+.5)];
   if(r.w < .3){ p = edge(C,hs); acc = 0.; br = .5*(1. + 1.2*hv); }
-  else {
-    float u = fract(r.w*13.); acc = 0.; br = .6;
-    if(i < .5){                                                        // a slow swirl
-      float a = TAU*r.y + uTime*.6*(r.z > .5 ? 1. : -1.), rad = hs*(.2+.65*r.z);
-      p = C + vec3(cos(a)*rad, (u-.5)*hs*1.6, sin(a)*rad);
-    } else if(i < 1.5){                                                // a grid that blinks
-      vec3 g = floor(vec3(r.y, r.z, u)*4.);
-      p = C + (g-1.5)/1.5*hs*.72 + (h3(s*9.)-.5)*.008;
-      br = .15 + 1.1*pow(fract(h1(dot(g, vec3(1.,4.,16.))) + uTime*.45), 10.);
-    } else if(i < 2.5){                                                // falling rain
-      p = C + vec3((r.y-.5)*hs*1.5, hs*.8 - fract(u + uTime*.35)*hs*1.6, (r.z-.5)*hs*1.5);
-    } else if(i < 3.5){                                                // a breathing shell
-      vec3 d = normalize(h3(s*5.)-.5+1e-4);
-      p = C + d*hs*(.45 + .3*sin(uTime*1.25))*(.92+.08*u);
-    } else {                                                           // layers sliding past each other
-      float L = floor(r.y*5.);
-      p = C + vec3(sin(uTime*(.7+L*.23)+L*1.7)*hs*.45 + (r.z-.5)*hs*.5, (L-2.)*hs*.36, (u-.5)*hs*1.4);
-    }
-    br *= 1. + 1.3*hv;
+  else {                                                             // the same loops, in every kind of business
+    float L = floor(fract(r.w*13.)*3.), R = hs*(.72 - L*.2);
+    float a = TAU*(r.y + uTime*(.3 - L*.06)*(L == 1. ? -1. : 1.));
+    vec3 q = vec3(cos(a), sin(a), 0.)*(R + (r.z-.5)*.006);
+    float t1 = L*1.05 + uTime*.2, c1 = cos(t1), s1 = sin(t1);
+    q = vec3(q.x, c1*q.y - s1*q.z, s1*q.y + c1*q.z);
+    float t2 = L*2.1 + i*.9, c2 = cos(t2), s2 = sin(t2);
+    q = vec3(c2*q.x + s2*q.z, q.y, -s2*q.x + c2*q.z);
+    p = C + q; acc = 0.;
+    br = (.3 + 1.1*pow(fract(r.y + h1(i*7.+L)), 7.))*(1. + 1.3*hv);
   }
 }
-// intelligence connects them: streams flow from every system, through one core, into every other
+// what we build: from one core into each business, and the loops unwind into flow
 void flowP(out vec3 p, out float acc, out float br){
   vec3 K = vec3(0., .52, 0.);
   float arrive = smoothstep(.95, 1.2, uPulseT)*exp(-max(uPulseT-1.2, 0.)*1.1);
   if(r.w < .18){ float i = floor(r.x*5.); p = edge(boxC(i), .17); acc = .3;
-    br = .45*(1. + 1.5*max(uHov[int(i+.5)], i == uPulseBox ? exp(-uPulseT*1.6) : arrive)); }
+    br = .45*(1. + 1.5*max(uHov[int(i+.5)], i == uPulseBox ? arrive : 0.)); }
   else if(r.w < .25){
     vec3 d = normalize(r.xyz-.5+1e-4);
     p = K + d*.055*sqrt(fract(r.w*91.)); acc = 1.; br = .85 + .25*sin(uTime*2.2) + 1.2*exp(-pow((uPulseT-.6)*5., 2.));
   } else if(r.w < .42){
-    float i = floor(r.x*5.);                                         // now all breathing as one
-    vec3 d = normalize(h3(s*5.)-.5+1e-4);
-    p = boxC(i) + d*.17*(.45 + .3*sin(uTime*1.25))*(.92+.08*fract(r.w*13.));
-    acc = .6; br = .75*(1. + 1.6*max(uHov[int(i+.5)], i == uPulseBox ? exp(-uPulseT*1.6) : arrive));
+    float i = floor(r.x*5.), u = fract(r.y + uTime*.32);              // the loops, unwound: straight and fast
+    vec3 j = (vec3(0., fract(r.z*7.3), fract(r.z*13.1)) - vec3(0., .5, .5))*.03;
+    p = boxC(i) + vec3((u-.5)*.32, 0., 0.) + j;
+    acc = .6; br = .8*smoothstep(0., .15, u)*(1.-smoothstep(.85, 1., u))
+              *(1. + 1.6*max(uHov[int(i+.5)], i == uPulseBox ? arrive : 0.));
   } else if(r.w < .6){                                               // and work now runs end to end
     float lane = floor(r.y*9.), a = TAU*lane/9., u = fract(r.z + uTime*(.1 + .015*h1(lane)));
     p = vec3(-1.7 + u*3.4, cos(a)*.05, sin(a)*.05) + (vec3(h1(s*3.), h1(s*5.), h1(s*9.))-.5)*.008;
     acc = .55; br = 1.05*smoothstep(0.,.1,u)*(1.-smoothstep(.85,1.,u));
   } else {
-    float i = floor(r.x*5.), j = mod(i+1.+floor(r.y*4.), 5.);
-    vec3 A = boxC(i), B = boxC(j);
-    vec3 Cc = 2.*K - .5*(A+B) + vec3(0., 0., (h1(i*7.+j)-.5)*.6);
-    float u = fract(r.z + uTime*(.08+.05*h1(i+j*5.))), v = 1.-u;
-    p = v*v*A + 2.*v*u*Cc + u*u*B + (vec3(h1(s*11.), h1(s*17.), h1(s*23.))-.5)*.014;
-    acc = .5 + .5*smoothstep(.25,.5,u)*(1.-smoothstep(.5,.8,u));
-    br = .75 + 1.*pow(fract(u*3. - uTime*.25), 12.);
+    float i = floor(r.x*5.), st = floor(r.y*3.);                    // streams from the core into each business
+    vec3 A = K, B = boxC(i) + vec3(0., .17, 0.);
+    vec3 Cc = mix(A, B, .5) + vec3((h1(i*7.+st)-.5)*.22, .16, (h1(i*3.+st)-.5)*.4);
+    float u = fract(r.z + uTime*(.1 + .04*h1(i+st*5.))), v = 1.-u;
+    p = v*v*A + 2.*v*u*Cc + u*u*B + (vec3(h1(s*11.), h1(s*17.), h1(s*23.))-.5)*.012;
+    acc = .55 + .45*(1.-u);
+    br = .7 + .9*pow(fract(u*3. - uTime*.3), 12.);
     float live = smoothstep(0., .08, uPulseT)*(1. - smoothstep(1.2, 1.7, uPulseT));
     if(i == uPulseBox){ float fr = exp(-pow((u - uPulseT*.85)*5., 2.))*live; br = br*(1.+.4*live) + 4.*fr; acc = max(acc, fr); }
     else br *= 1. - .5*live;
@@ -273,7 +263,7 @@ void main(){
   vec3 pa, pb; float aa, ab, ba, bb;
   scene(uA, pa, aa, ba); scene(uB, pb, ab, bb);
   float w = clamp((pa.x+pb.x)*.3+.5, 0., 1.);                       // the change sweeps across
-  float tt = clamp((uT - (w*.55 + s*.1))/.35, 0., 1.); tt = tt*tt*(3.-2.*tt);
+  float tt = clamp((uT - (w*.4 + s*.12))/.48, 0., 1.); tt = tt*tt*(3.-2.*tt);
   vec3 p = mix(pa, pb, tt);
   p += vec3(sin(s*129.1+uTime*.55), sin(s*71.7+uTime*.47), sin(s*37.3+uTime*.61))*sin(3.14159*tt)*.035;
   float acc = mix(aa, ab, tt), br = mix(ba, bb, tt);
@@ -304,19 +294,14 @@ precision mediump float;
 #endif
 uniform sampler2D uTex; uniform vec2 uTx; uniform float uBloom; varying vec2 vUv;
 uniform float uTime, uNeb, uWarm, uHalo, uMN; uniform vec3 uC;
-float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(hs(i), hs(i+vec2(1.,0.)), f.x), mix(hs(i+vec2(0.,1.)), hs(i+1.), f.x), f.y); }
-float fbm(vec2 p){ float v = 0., a = .5; for(int i=0;i<4;i++){ v += a*vn(p); p = p*2.02 + vec2(1.7, 9.2); a *= .5; } return v; }
 vec3 space(){                                                          // the light around the eclipse
   vec2 q = (gl_FragCoord.xy - uC.xy)/uMN;
-  float rad = length(q)/(uC.z/uMN), t = uTime*.008;
+  float rad = length(q)/(uC.z/uMN);
   float lobe = .45 + .55*pow(abs(cos(atan(q.y, q.x) - .38)), 2.);
-  float n = fbm(q*1.1 + vec2(t, -t*.6));
   float d = max(0., rad - 1.);
-  float glow = smoothstep(.96, 1.01, rad)*(exp(-d*5./lobe)*.7 + exp(-d*1.4/lobe)*.3)*(.8 + .4*n);
+  float glow = smoothstep(.96, 1.01, rad)*(exp(-d*5./lobe)*.7 + exp(-d*1.4/lobe)*.3);
   vec3 col = mix(vec3(.62, .68, .88), vec3(1., .66, .34), uWarm)*glow*.17*uHalo;
-  col += mix(vec3(.035, .04, .075), vec3(.06, .03, .015), uWarm)*smoothstep(.9, 1.6, rad)*(.2 + n)*uNeb*.4;
+  col += mix(vec3(.035, .04, .075), vec3(.06, .03, .015), uWarm)*smoothstep(.9, 1.6, rad)*.28*uNeb*uHalo;
   return col;
 }
 void main(){                                                           // soft bloom from a quarter-size glow pass
@@ -408,9 +393,10 @@ void main(){
   }
 
   let W,H,MN,dpr,mobile;
+  const Q_DPR=[2,1.5,1], Q_N=[1,1,.72]; let qual=0, qn=0, qs=0;
   function resize(){
     W=innerWidth; H=innerHeight; MN=Math.min(W,H); mobile = W/H<=.75 || W<760;
-    dpr=Math.min(devicePixelRatio||1,2);
+    dpr=Math.min(devicePixelRatio||1, Q_DPR[qual]);
     cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
     if(P){
       gl.viewport(0,0,cv.width,cv.height);
@@ -437,7 +423,7 @@ void main(){
     gl.uniform1f(u.uCool, v.cool);
     gl.uniform1fv(u.uHov, hovS); gl.uniform1f(u.uPulseBox, pulseBox); gl.uniform1f(u.uPulseT, v.time-pulseT0);
     gl.uniform1f(u.uRingAng, v.ringAng); gl.uniform1f(u.uRingK, v.ringK);
-    drawWith(P, N);
+    drawWith(P, Math.floor(N*Q_N[qual]));
   }
   function draw(v){
     const px=(mobile?1.5:1.7)*dpr, al=mobile?.62:.55;
@@ -457,7 +443,7 @@ void main(){
     drawWith(Q, 4, gl.TRIANGLE_STRIP);
   }
 
-  const st={p:0,tp:0,mx:0,my:0,tmx:0,tmy:0,mk:0,tmk:0,px:-1e4,py:-1e4,touchT:-1e9,click:false,t0:performance.now()};
+  const st={p:0,tp:0,v:0,dt:16,mx:0,my:0,tmx:0,tmy:0,mk:0,tmk:0,px:-1e4,py:-1e4,touchT:-1e9,click:false,t0:performance.now()};
   const hovS=new Float32Array(5), boxes=[]; let hov=-1, pulseBox=-1, pulseT0=-99;
   const readScroll=()=>{ const m=document.documentElement.scrollHeight-innerHeight; st.tp=m>0?Math.min(1,Math.max(0,scrollY/m)):0; };
   addEventListener('scroll', readScroll, {passive:true});
@@ -488,8 +474,8 @@ void main(){
     let A,B,t;
     const intro = reduce ? 1 : ss(.2,3.2,time);
     if(f<.3 && intro<1){ A=CLOUD; B=0; t=intro; }
-    else { const a=Math.min(LAST,Math.floor(f)); A=SEQ[a]; B=SEQ[Math.min(LAST,a+1)]; t = a===LAST ? 0 : ss(.38,.78,f-a); }
-    const te=t*t*(3-2*t), va=VIEW[A], vb=VIEW[B];
+    else { const a=Math.min(LAST,Math.floor(f)); A=SEQ[a]; B=SEQ[Math.min(LAST,a+1)]; t = a===LAST ? 0 : ss(.12,.88,f-a); }
+    const te=t, va=VIEW[A], vb=VIEW[B];
     const yawOf = w => w[1] + w[2]*Math.sin(time*.18);
     const sc = k => VIEW[k][3]*(ringish(k) ? (mobile?1.25:1) : (mobile?.95:1));
     const oy = k => ringish(k) ? .03 : 0;
@@ -500,7 +486,7 @@ void main(){
       pitch: lerp(va[0],vb[0],te) + st.my*.1,
       yaw: lerp(yawOf(va),yawOf(vb),te) + st.mx*.2,
       scale: lerp(sc(A),sc(B),te), oy: OY, cool: lerp(COOL[A],COOL[B],te), ringK, ringAng,
-      neb: lerp(NEB[A],NEB[B],te), warm: lerp(WARM[A],WARM[B],te), halo: lerp(HALO[A],HALO[B],te) });
+      neb: lerp(NEB[A],NEB[B],te), warm: lerp(WARM[A],WARM[B],te), halo: lerp(HALO[A],HALO[B], HALO[A]>HALO[B] ? ss(0,.4,te) : ss(.6,1,te)) });
     tints[0].style.opacity = lerp(COOL[A],COOL[B],te); tints[1].style.opacity = lerp(WARM[A],WARM[B],te);
     paintText(f);
     if(f>1.6 && f<3.5) placeLabels(lerp(va[0],vb[0],te) + st.my*.1, lerp(yawOf(va),yawOf(vb),te) + st.mx*.2, lerp(sc(A),sc(B),te));
@@ -515,7 +501,7 @@ void main(){
     }
     if(st.click){ if(hov>=0){ pulseBox=hov; pulseT0=time; } st.click=false; }
     if(f>2.85 && f<3.25 && hov<0 && time-pulseT0>4.5){ pulseBox=Math.floor(R()*5); pulseT0=time; }   // the bridge shows how it works
-    for(let i=0;i<5;i++) hovS[i] += ((i===hov?1:0)-hovS[i])*.12;
+    const kh=1-Math.exp(-st.dt/140); for(let i=0;i<5;i++) hovS[i] += ((i===hov?1:0)-hovS[i])*kh;
   }
   function placeLabels(pitch, yaw, scale){
     const cy=Math.cos(yaw), sy=Math.sin(yaw), cx=Math.cos(pitch), sx=Math.sin(pitch);
@@ -524,7 +510,7 @@ void main(){
       [x,z]=[cy*x+sy*z, -sy*x+cy*z];
       [y,z]=[cx*y-sx*z, sx*y+cx*z];
       const d=3.2-z, X=(x/d)*(2*MN/W), Y=(y/d)*(2*MN/H);
-      li.style.left=((X+1)/2*W)+'px'; li.style.top=((1-Y)/2*H)+'px';
+      li.style.transform=`translate3d(${((X+1)/2*W).toFixed(1)}px,${((1-Y)/2*H).toFixed(1)}px,0) translate(-50%,0)`;
       const cyy = (.3*scale*cx)/d*(2*MN/H);                               // centre sits .3 above the label
       boxes[i] = {x:(X+1)/2*W, y:(1-(Y+cyy))/2*H, r:.22*scale*MN/d};
     });
@@ -535,9 +521,12 @@ void main(){
 
   let last=performance.now();
   function frame(now){
-    const dt=Math.min(50,now-last); last=now;
-    st.p += (st.tp-st.p)*Math.min(1,dt/220);
-    st.mx += (st.tmx-st.mx)*.05; st.my += (st.tmy-st.my)*.05; st.mk += (st.tmk-st.mk)*.03;
+    const dt=Math.min(50,now-last); last=now; st.dt=dt;
+    const ds=dt/1000, w0=6.2;                                            // a critically damped spring: no jolts
+    st.v += (w0*w0*(st.tp-st.p) - 2*w0*st.v)*ds; st.p += st.v*ds;
+    const km=1-Math.exp(-dt/320), kk=1-Math.exp(-dt/550);
+    st.mx += (st.tmx-st.mx)*km; st.my += (st.tmy-st.my)*km; st.mk += (st.tmk-st.mk)*kk;
+    if(now-st.t0>3500 && qual<2 && !document.hidden){ qs+=dt; if(++qn===90){ if(qs/qn>21){ qual++; resize(); } qn=0; qs=0; } }
     render(now);
     requestAnimationFrame(frame);
   }
