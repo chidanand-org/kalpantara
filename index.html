@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalpantara</title>
+<meta name="description" content="Kalpantara — the interval between eons.">
+<meta name="theme-color" content="#04030c">
+<meta property="og:title" content="Kalpantara">
+<meta property="og:description" content="The interval between eons.">
+<meta property="og:url" content="https://kalpantara.com/">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#04030c;
+    --violet:#7b5cff;
+    --indigo:#3a2bd8;
+    --cyan:#5fe3ff;
+    --gold:#f3d58a;
+    --ink:#ece8ff;
+    --mute:rgba(236,232,255,.55);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--void);color:var(--ink);overflow:hidden}
+  body{font-family:"Cormorant Garamond",Georgia,serif;-webkit-font-smoothing:antialiased;cursor:crosshair}
+
+  /* nebula layers */
+  .nebula{position:fixed;inset:-20%;pointer-events:none;filter:blur(60px);mix-blend-mode:screen;opacity:.75}
+  .nebula i{position:absolute;border-radius:50%;animation:drift 38s ease-in-out infinite alternate}
+  .nebula i:nth-child(1){width:60vmax;height:60vmax;left:5%;top:10%;background:radial-gradient(circle,rgba(90,50,255,.55),transparent 65%)}
+  .nebula i:nth-child(2){width:50vmax;height:50vmax;right:0;top:30%;background:radial-gradient(circle,rgba(0,190,255,.32),transparent 65%);animation-duration:46s;animation-delay:-12s}
+  .nebula i:nth-child(3){width:45vmax;height:45vmax;left:30%;bottom:-5%;background:radial-gradient(circle,rgba(220,60,200,.28),transparent 65%);animation-duration:52s;animation-delay:-25s}
+  .nebula i:nth-child(4){width:30vmax;height:30vmax;left:40%;top:25%;background:radial-gradient(circle,rgba(243,213,138,.14),transparent 60%);animation-duration:30s}
+  @keyframes drift{
+    0%{transform:translate(0,0) scale(1) rotate(0)}
+    50%{transform:translate(6vw,-4vh) scale(1.15) rotate(20deg)}
+    100%{transform:translate(-5vw,5vh) scale(.95) rotate(-15deg)}
+  }
+
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at var(--fx,50%) var(--fy,30%),rgba(200,220,255,.55),rgba(120,100,255,.18) 40%,transparent 75%);opacity:0;mix-blend-mode:screen}
+  .grain{position:fixed;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+  .vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}
+
+  /* content */
+  main{position:relative;z-index:2;height:100%;display:grid;place-items:center;text-align:center;padding:6vh 6vw;pointer-events:none}
+  .stage{display:flex;flex-direction:column;align-items:center;gap:2.2rem}
+  .sanskrit{font-family:"Tiro Devanagari Sanskrit",serif;font-size:clamp(1rem,1.6vw,1.35rem);letter-spacing:.35em;color:var(--gold);opacity:0;animation:rise 2.4s .4s cubic-bezier(.2,.7,.2,1) forwards;text-shadow:0 0 18px rgba(243,213,138,.55)}
+  h1{font-family:"Cinzel",serif;font-weight:500;font-size:clamp(2.6rem,9.5vw,8.5rem);letter-spacing:.18em;margin-right:-.18em;line-height:1;
+     background:linear-gradient(100deg,#b9a8ff 0%,#ffffff 30%,#9ff0ff 50%,#ffffff 70%,#c8b4ff 100%);background-size:250% 100%;
+     -webkit-background-clip:text;background-clip:text;color:transparent;
+     filter:drop-shadow(0 0 22px rgba(123,92,255,.65)) drop-shadow(0 0 60px rgba(95,227,255,.25));
+     animation:sheen 9s linear infinite, materialize 3.2s cubic-bezier(.2,.7,.2,1) both}
+  h1{transition:filter .6s ease}
+  .stage.struck{animation:quake .55s cubic-bezier(.36,.07,.19,.97)}
+  .stage.struck h1{transition:filter .05s;filter:drop-shadow(0 0 34px rgba(190,210,255,1)) drop-shadow(0 0 90px rgba(95,227,255,.7))}
+  .meaning{font-style:italic;font-weight:300;font-size:clamp(1.1rem,2.1vw,1.7rem);color:var(--mute);letter-spacing:.06em;opacity:0;animation:rise 2.4s 1.4s cubic-bezier(.2,.7,.2,1) forwards}
+  .hum{display:flex;align-items:center;gap:1rem;font-family:"Cinzel",serif;font-size:clamp(.62rem,.85vw,.78rem);letter-spacing:.55em;margin-right:-.55em;color:rgba(236,232,255,.48);opacity:0;animation:rise 3s 3s ease forwards, breathe 6s 6s ease-in-out infinite}
+  .hum::before,.hum::after{content:"";width:3.5rem;height:1px;background:linear-gradient(90deg,transparent,rgba(159,240,255,.6),transparent)}
+
+  footer{position:fixed;z-index:3;left:0;right:0;bottom:max(2.2rem,env(safe-area-inset-bottom));display:flex;justify-content:center;opacity:0;animation:rise 2s 4s ease forwards}
+  footer a{font-family:"Cinzel",serif;font-size:.72rem;letter-spacing:.32em;color:rgba(236,232,255,.5);text-decoration:none;padding:.6rem 1rem;border-bottom:1px solid transparent;transition:color .4s,border-color .4s,text-shadow .4s;cursor:pointer}
+  footer a:hover,footer a:focus-visible{color:#fff;border-color:rgba(159,240,255,.5);text-shadow:0 0 14px rgba(159,240,255,.8);outline:none}
+
+  @keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+  @keyframes materialize{from{opacity:0;letter-spacing:.6em;filter:blur(18px)}to{opacity:1}}
+  @keyframes sheen{to{background-position:-250% 0}}
+  @keyframes breathe{0%,100%{opacity:1}50%{opacity:.45}}
+  @keyframes quake{
+    10%,90%{transform:translate(-1px,1px)}
+    20%,80%{transform:translate(3px,-2px)}
+    30%,50%,70%{transform:translate(-5px,2px)}
+    40%,60%{transform:translate(5px,-1px)}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .nebula i,h1,.hum{animation:none!important}
+    .sanskrit,.meaning,.hum,footer{animation:none;opacity:1}
+  }
+</style>
+</head>
+<body>
+  <div class="nebula" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <main>
+    <div class="stage">
+      <p class="sanskrit" lang="sa">कल्पान्तर</p>
+      <h1 id="title">KALPANTARA</h1>
+      <p class="meaning">the interval between eons</p>
+      <p class="hum">something is gathering</p>
+    </div>
+  </main>
+
+  <footer><a href="mailto:contact@kalpantara.com">contact@kalpantara.com</a></footer>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cv = document.getElementById('sky');
+  const ctx = cv.getContext('2d');
+  const flash = document.getElementById('flash');
+  const title = document.querySelector('.stage');
+  let W, H, DPR, cx, cy, stars = [], bolts = [], ripples = [];
+  let mx = 0, my = 0, tmx = 0, tmy = 0, t = 0, shake = 0;
+
+  function resize(){
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W*DPR; cv.height = H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    cx = W/2; cy = H/2;
+    const n = Math.round(W*H/2600);
+    stars = Array.from({length:n}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      z: Math.random()**2*1+.15,            // depth → size & parallax
+      p: Math.random()*Math.PI*2,           // twinkle phase
+      s: .4+Math.random()*1.6,              // twinkle speed
+      h: Math.random() < .12 ? 45 : (Math.random() < .5 ? 230 : 190)
+    }));
+  }
+  addEventListener('resize', resize); resize();
+
+  addEventListener('pointermove', e => { tmx = (e.clientX/W-.5); tmy = (e.clientY/H-.5); });
+
+  // ---------- lightning ----------
+  function makeBolt(x0,y0,x1,y1,disp,depth){
+    let pts=[[x0,y0],[x1,y1]];
+    for(let i=0;i<7;i++){
+      const next=[pts[0]];
+      for(let j=0;j<pts.length-1;j++){
+        const [ax,ay]=pts[j],[bx,by]=pts[j+1];
+        const mxp=(ax+bx)/2+(Math.random()-.5)*disp, myp=(ay+by)/2+(Math.random()-.5)*disp*.35;
+        next.push([mxp,myp],[bx,by]);
+      }
+      pts=next; disp*=.55;
+    }
+    const branches=[];
+    if(depth<2){
+      for(let k=0;k<3+Math.random()*3;k++){
+        const i=Math.floor(pts.length*(.15+Math.random()*.6));
+        const [bx,by]=pts[i];
+        const ang=Math.atan2(y1-y0,x1-x0)+(Math.random()-.5)*1.6;
+        const len=(H*.12+Math.random()*H*.22)/(depth+1);
+        branches.push(makeBolt(bx,by,bx+Math.cos(ang)*len,by+Math.sin(ang)*len,len*.45,depth+1));
+      }
+    }
+    return {pts,branches,depth};
+  }
+  function strike(x){
+    x = x ?? W*(.15+Math.random()*.7);
+    const endX = x+(Math.random()-.5)*W*.35;
+    const endY = H*(.55+Math.random()*.4);
+    bolts.push({tree:makeBolt(x,-20,endX,endY,W*.18,0),life:1,flick:0});
+    if(Math.random()<.4) setTimeout(()=>bolts.push({tree:makeBolt(x+(Math.random()-.5)*60,-20,endX,endY,W*.16,0),life:.8,flick:0}),90);
+    ripples.push({x:endX,y:endY,r:0,life:1});
+    flash.style.setProperty('--fx',(x/W*100)+'%');
+    flash.style.setProperty('--fy','20%');
+    flash.animate([{opacity:0},{opacity:.95,offset:.06},{opacity:.15,offset:.2},{opacity:.7,offset:.28},{opacity:0}],{duration:900,easing:'ease-out'});
+    shake = 1;
+    title.classList.remove('struck'); void title.offsetWidth; title.classList.add('struck');
+    setTimeout(()=>title.classList.remove('struck'),700);
+  }
+  function drawBranch(b,alpha){
+    const w = [3.2,1.6,.8][b.depth]||.6;
+    ctx.beginPath();
+    ctx.moveTo(b.pts[0][0],b.pts[0][1]);
+    for(const p of b.pts) ctx.lineTo(p[0],p[1]);
+    ctx.strokeStyle=`rgba(170,190,255,${alpha*.35})`; ctx.lineWidth=w*6; ctx.shadowBlur=40; ctx.shadowColor='rgba(120,140,255,1)'; ctx.stroke();
+    ctx.strokeStyle=`rgba(240,248,255,${alpha})`; ctx.lineWidth=w; ctx.shadowBlur=12; ctx.shadowColor='#bfe9ff'; ctx.stroke();
+    for(const c of b.branches) drawBranch(c,alpha*.75);
+  }
+  let nextStrike = 2200;
+  if(!reduce) addEventListener('pointerdown', e => { if(e.target.closest('a')) return; strike(e.clientX); });
+
+  // ---------- loop ----------
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(50, now-last); last = now; t += dt/1000;
+    mx += (tmx-mx)*.04; my += (tmy-my)*.04;
+
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.globalCompositeOperation='source-over';
+    ctx.clearRect(0,0,W,H);
+    ctx.save();
+    if(shake>0){ ctx.translate((Math.random()-.5)*10*shake,(Math.random()-.5)*10*shake); shake*=.88; if(shake<.02) shake=0; }
+    ctx.globalCompositeOperation='lighter';
+
+    // stars
+    for(const s of stars){
+      const px = s.x - mx*40*s.z, py = s.y - my*40*s.z;
+      const tw = .45+.55*Math.sin(t*s.s+s.p);
+      const r = s.z*1.3;
+      ctx.fillStyle = `hsla(${s.h},90%,${80+tw*15}%,${(.25+tw*.75)*Math.min(1,s.z+.2)})`;
+      ctx.beginPath(); ctx.arc(((px%W)+W)%W, ((py%H)+H)%H, r, 0, 7); ctx.fill();
+    }
+
+    // central aura — pulsing core
+    const pulse = 1 + Math.sin(t*1.3)*.06 + Math.sin(t*3.1)*.02 + shake*.25;
+    const core = Math.min(W,H)*.34*pulse;
+    let g = ctx.createRadialGradient(cx,cy,0,cx,cy,core);
+    g.addColorStop(0,'rgba(170,150,255,.20)');
+    g.addColorStop(.35,'rgba(110,80,255,.12)');
+    g.addColorStop(.7,'rgba(60,200,255,.05)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,core,0,7); ctx.fill();
+
+    // vibrating aura rings (standing waves)
+    const R0 = Math.min(W,H)*.22;
+    for(let k=0;k<5;k++){
+      const base = R0*(1+k*.22);
+      ctx.beginPath();
+      const steps=160;
+      for(let i=0;i<=steps;i++){
+        const a=i/steps*Math.PI*2;
+        const v = Math.sin(a*(5+k*2)+t*(1.2+k*.35))*(3+k*1.6)
+                + Math.sin(a*(11+k)-t*2.3)*(1.5+k*.6)
+                + shake*Math.sin(a*23+t*40)*14;
+        const r = base+v;
+        const x = cx+Math.cos(a)*r*1.18, y = cy+Math.sin(a)*r*.78;
+        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      }
+      const hue = 250-k*14+Math.sin(t*.4)*10;
+      ctx.strokeStyle=`hsla(${hue},100%,72%,${.34-k*.045+shake*.3})`;
+      ctx.lineWidth=1.1; ctx.shadowBlur=18; ctx.shadowColor=`hsla(${hue},100%,65%,.9)`;
+      ctx.stroke();
+    }
+    ctx.shadowBlur=0;
+
+    // expanding shockwave ripples from the core (one every few seconds)
+    if(Math.floor(t/3.4) !== frame.lastWave){ frame.lastWave=Math.floor(t/3.4); ripples.push({x:cx,y:cy,r:R0*.6,life:1,core:true}); }
+    for(let i=ripples.length-1;i>=0;i--){
+      const rp=ripples[i];
+      rp.r += dt*(rp.core?.09:.45)*Math.min(W,H)/100; rp.life -= dt/(rp.core?5200:1600);
+      if(rp.life<=0){ripples.splice(i,1);continue;}
+      ctx.beginPath(); ctx.ellipse(rp.x,rp.y,rp.r*(rp.core?1.18:1.6),rp.r*(rp.core?.78:.4),0,0,7);
+      ctx.strokeStyle = rp.core?`rgba(140,220,255,${rp.life*.22})`:`rgba(200,220,255,${rp.life*.6})`;
+      ctx.lineWidth = rp.core?1:2; ctx.stroke();
+    }
+
+    // cosmic sea — horizon waves
+    for(let k=0;k<6;k++){
+      const yb = H*(.80+k*.035);
+      ctx.beginPath();
+      for(let x=0;x<=W;x+=8){
+        const y = yb + Math.sin(x*.006+t*(.6+k*.15)+k)*(10+k*3)
+                     + Math.sin(x*.017-t*1.1+k*2)*(4+k)
+                     + shake*Math.sin(x*.05+t*30)*10;
+        x?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      }
+      ctx.strokeStyle=`hsla(${200+k*12},100%,70%,${.16+k*.035})`;
+      ctx.lineWidth=1; ctx.stroke();
+    }
+
+    // lightning
+    if(!reduce){
+      nextStrike -= dt;
+      if(nextStrike<=0){ strike(); nextStrike = 4500+Math.random()*6500; }
+    }
+    for(let i=bolts.length-1;i>=0;i--){
+      const b=bolts[i];
+      b.life -= dt/700;
+      if(b.life<=0){bolts.splice(i,1);continue;}
+      const a = b.life * (Math.random()<.18 ? .35 : 1);
+      drawBranch(b.tree,a);
+    }
+    ctx.shadowBlur=0;
+    ctx.restore();
+
+    if(!reduce) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
