@@ -64,10 +64,19 @@
   .sys{position:fixed;left:0;top:0;margin:0;list-style:none;pointer-events:none;opacity:0;visibility:hidden}
   .sys li{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:clamp(.72rem,.68rem + .2vw,.9rem);
           letter-spacing:.04em;color:var(--quiet)}
+  .sys li{transition:color .4s}
+  .sys li.on{color:var(--light)}
+  .sys li::after{content:"";position:absolute;left:15%;right:15%;bottom:-.35em;height:1px;background:var(--ember);transform:scaleX(0);transition:transform .5s}
+  .sys li.on::after{transform:scaleX(1)}
+  html{scroll-snap-type:y proximity}
+  .track{position:relative}
+  main{position:relative;z-index:1}
+  .snap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .rail{position:fixed;right:clamp(1.2rem,3vw,2.6rem);top:50%;transform:translateY(-50%);list-style:none;
         display:flex;flex-direction:column;gap:.95rem;opacity:0;pointer-events:none;font-variant-numeric:lining-nums tabular-nums}
-  .rail li{display:flex;justify-content:flex-end}
+  .rail li{display:flex;justify-content:flex-end;padding:.45rem 0 .45rem 1.2rem;margin:-.45rem 0;cursor:pointer}
+  .rail li:hover::after{background:var(--quiet);width:1.4rem}
   .rail li::after{content:"";width:.9rem;height:1px;background:var(--faint);transition:width .5s,background .5s}
   .rail li.on::after{width:1.8rem;background:var(--ember)}
 
@@ -117,13 +126,14 @@
       <li></li><li></li><li></li>
     </ol>
   </main>
-  <div class="track" aria-hidden="true"></div>
+  <div class="track" aria-hidden="true"><i class="snap" style="top:0"></i><i class="snap" style="top:70vh"></i><i class="snap" style="top:140vh"></i><i class="snap" style="top:210vh"></i><i class="snap" style="top:280vh"></i></div>
 
 <script id="vs" type="x-shader/x-vertex">
 // Every scene is a behaviour, computed live for each particle.
 attribute vec4 r;      // four random numbers per particle
 attribute float s;     // one more
 uniform float uTime, uT, uA, uB, uYaw, uPitch, uScale, uPx, uAlpha, uFocus;
+uniform float uHov[5], uPulseBox, uPulseT, uRingAng, uRingK;
 uniform vec2 uSc, uOff, uMouse;
 uniform float uAspect, uMouseK;
 varying float vAcc, vA;
@@ -145,6 +155,8 @@ void ringP(float alive, out vec3 p, out float acc, out float br){
   p = vec3(cos(th)*rr, sin(th)*rr, (r.y-.5)*.03);
   acc = alive*(r.w > .7 ? .85 : .14);
   br = 1. + alive*1.7*pow(max(0., cos(th - uTime*.5)), 24.);
+  float g = uRingK*pow(max(0., cos(th - uRingAng)), 36.);                 // and one that follows the visitor
+  br += 1.8*g; acc = max(acc, .7*g);
 }
 // how work runs today: cards that shuffle, stop and start, and go nowhere
 // how work runs today: everything presses toward one narrow gate, and only a trickle gets through
@@ -169,7 +181,8 @@ void jamP(out vec3 p, out float acc, out float br){
 void silosP(out vec3 p, out float acc, out float br){
   float i = floor(r.x*5.), hs = .17;
   vec3 C = boxC(i);
-  if(r.w < .3){ p = edge(C,hs); acc = 0.; br = .5; }
+  float hv = uHov[int(i+.5)];
+  if(r.w < .3){ p = edge(C,hs); acc = 0.; br = .5*(1. + 1.2*hv); }
   else {
     float u = fract(r.w*13.); acc = 0.; br = .6;
     if(i < .5){                                                        // a slow swirl
@@ -188,20 +201,23 @@ void silosP(out vec3 p, out float acc, out float br){
       float L = floor(r.y*5.);
       p = C + vec3(sin(uTime*(.7+L*.23)+L*1.7)*hs*.45 + (r.z-.5)*hs*.5, (L-2.)*hs*.36, (u-.5)*hs*1.4);
     }
+    br *= 1. + 1.3*hv;
   }
 }
 // intelligence connects them: streams flow from every system, through one core, into every other
 void flowP(out vec3 p, out float acc, out float br){
   vec3 K = vec3(0., .52, 0.);
-  if(r.w < .18){ p = edge(boxC(floor(r.x*5.)), .17); acc = .3; br = .45; }
+  float arrive = smoothstep(.95, 1.2, uPulseT)*exp(-max(uPulseT-1.2, 0.)*1.1);
+  if(r.w < .18){ float i = floor(r.x*5.); p = edge(boxC(i), .17); acc = .3;
+    br = .45*(1. + 1.5*max(uHov[int(i+.5)], i == uPulseBox ? exp(-uPulseT*1.6) : arrive)); }
   else if(r.w < .25){
     vec3 d = normalize(r.xyz-.5+1e-4);
-    p = K + d*.055*sqrt(fract(r.w*91.)); acc = 1.; br = .85 + .25*sin(uTime*2.2);
+    p = K + d*.055*sqrt(fract(r.w*91.)); acc = 1.; br = .85 + .25*sin(uTime*2.2) + 1.2*exp(-pow((uPulseT-.6)*5., 2.));
   } else if(r.w < .42){
     float i = floor(r.x*5.);                                         // now all breathing as one
     vec3 d = normalize(h3(s*5.)-.5+1e-4);
     p = boxC(i) + d*.17*(.45 + .3*sin(uTime*1.25))*(.92+.08*fract(r.w*13.));
-    acc = .6; br = .75;
+    acc = .6; br = .75*(1. + 1.6*max(uHov[int(i+.5)], i == uPulseBox ? exp(-uPulseT*1.6) : arrive));
   } else if(r.w < .6){                                               // and work now runs end to end
     float lane = floor(r.y*9.), a = TAU*lane/9., u = fract(r.z + uTime*(.1 + .015*h1(lane)));
     p = vec3(-1.7 + u*3.4, cos(a)*.05, sin(a)*.05) + (vec3(h1(s*3.), h1(s*5.), h1(s*9.))-.5)*.008;
@@ -214,6 +230,9 @@ void flowP(out vec3 p, out float acc, out float br){
     p = v*v*A + 2.*v*u*Cc + u*u*B + (vec3(h1(s*11.), h1(s*17.), h1(s*23.))-.5)*.014;
     acc = .5 + .5*smoothstep(.25,.5,u)*(1.-smoothstep(.5,.8,u));
     br = .75 + 1.*pow(fract(u*3. - uTime*.25), 12.);
+    float live = smoothstep(0., .08, uPulseT)*(1. - smoothstep(1.2, 1.7, uPulseT));
+    if(i == uPulseBox){ float fr = exp(-pow((u - uPulseT*.85)*5., 2.))*live; br = br*(1.+.4*live) + 4.*fr; acc = max(acc, fr); }
+    else br *= 1. - .5*live;
   }
 }
 void cloudP(out vec3 p, out float acc, out float br){
@@ -247,7 +266,7 @@ void main(){
   vA = uAlpha*br/(blur*blur);
   vec2 dm = (gl_Position.xy - uMouse)*vec2(uAspect, 1.);               // a light the visitor carries
   float m = exp(-dot(dm,dm)*15.)*uMouseK;
-  gl_Position.xy += normalize(dm+1e-5)/vec2(uAspect,1.)*m*.03;
+  gl_Position.xy += normalize(dm+1e-5)/vec2(uAspect,1.)*m*.014;
   vA *= 1. + 2.*m;
 }
 </script>
@@ -327,7 +346,7 @@ void main(){
   function rnd(n){ const a=new Float32Array(n); for(let i=0;i<n;i++) a[i]=R(); return a; }
   if(gl){
     try{
-      P = program('vs', ['uTime','uT','uA','uB','uYaw','uPitch','uScale','uPx','uAlpha','uFocus','uSc','uOff','uMouse','uAspect','uMouseK','uCool']);
+      P = program('vs', ['uTime','uT','uA','uB','uYaw','uPitch','uScale','uPx','uAlpha','uFocus','uSc','uOff','uMouse','uAspect','uMouseK','uCool','uHov','uPulseBox','uPulseT','uRingAng','uRingK']);
       P.attr = [[gl.getAttribLocation(P.p,'r'), vbo(rnd(N*4)), 4], [gl.getAttribLocation(P.p,'s'), vbo(rnd(N)), 1]];
       S = program('vs-star', ['uSc','uYaw','uPitch','uPx','uTime','uCool']);
       Q = program('vs-q', ['uTex','uTx','uBloom'], 'fs-q');
@@ -373,6 +392,8 @@ void main(){
     gl.uniform1f(u.uPx, px); gl.uniform1f(u.uAlpha, alpha); gl.uniform1f(u.uFocus, 3.2);
     gl.uniform2f(u.uMouse, st.mx*2, -st.my*2); gl.uniform1f(u.uAspect, W/H); gl.uniform1f(u.uMouseK, st.mk);
     gl.uniform1f(u.uCool, v.cool);
+    gl.uniform1fv(u.uHov, hovS); gl.uniform1f(u.uPulseBox, pulseBox); gl.uniform1f(u.uPulseT, v.time-pulseT0);
+    gl.uniform1f(u.uRingAng, v.ringAng); gl.uniform1f(u.uRingK, v.ringK);
     drawWith(P, N);
   }
   function draw(v){
@@ -391,10 +412,14 @@ void main(){
     drawWith(Q, 4, gl.TRIANGLE_STRIP);
   }
 
-  const st={p:0,tp:0,mx:0,my:0,tmx:0,tmy:0,mk:0,tmk:0,t0:performance.now()};
+  const st={p:0,tp:0,mx:0,my:0,tmx:0,tmy:0,mk:0,tmk:0,px:-1e4,py:-1e4,touchT:-1e9,click:false,t0:performance.now()};
+  const hovS=new Float32Array(5), boxes=[]; let hov=-1, pulseBox=-1, pulseT0=-99;
   const readScroll=()=>{ const m=document.documentElement.scrollHeight-innerHeight; st.tp=m>0?Math.min(1,Math.max(0,scrollY/m)):0; };
   addEventListener('scroll', readScroll, {passive:true});
-  addEventListener('pointermove', e=>{ st.tmx=e.clientX/W-.5; st.tmy=e.clientY/H-.5; st.tmk = e.pointerType==='mouse' ? 1 : 0; }, {passive:true});
+  addEventListener('pointermove', e=>{ st.tmx=e.clientX/W-.5; st.tmy=e.clientY/H-.5; st.tmk = e.pointerType==='mouse' ? 1 : 0; st.px=e.clientX; st.py=e.clientY; }, {passive:true});
+  addEventListener('pointerdown', e=>{ st.px=e.clientX; st.py=e.clientY; if(e.pointerType!=='mouse') st.touchT=performance.now(); st.click=true; }, {passive:true});
+  railItems.forEach((li,k)=>li.addEventListener('click', ()=>{
+    const m=document.documentElement.scrollHeight-innerHeight; scrollTo({top:m*(k+1)/LAST, behavior: reduce?'auto':'smooth'}); }));
   document.documentElement.addEventListener('pointerleave', ()=>{ st.tmk=0; });
 
   function paintText(f){
@@ -403,7 +428,7 @@ void main(){
     const fo=ss(LAST-.3,LAST-.12,f);
     finale.style.opacity=fo; finale.style.visibility=fo>0?'visible':'hidden';
     if(fo>.5) finale.classList.add('glint'); else if(fo===0) finale.classList.remove('glint');
-    rail.style.opacity=ss(.6,.85,f)*(1-ss(LAST-.6,LAST-.35,f));
+    const ro=ss(.6,.85,f)*(1-ss(LAST-.6,LAST-.35,f)); rail.style.opacity=ro; rail.style.pointerEvents=ro>.3?'auto':'none';
     lines.forEach((el,j)=>{ const k=j+1, o=ss(k-.3,k-.1,f)*(1-ss(k+.3,k+.42,f));
       el.style.opacity=o; el.style.visibility=o>0?'visible':'hidden'; });
     const so=ss(1.72,1.95,f)*(1-ss(3.3,3.42,f));
@@ -423,13 +448,28 @@ void main(){
     const yawOf = w => w[1] + w[2]*Math.sin(time*.18);
     const sc = k => VIEW[k][3]*(ringish(k) ? (mobile?1.25:1) : (mobile?.95:1));
     const oy = k => ringish(k) ? .03 : 0;
+    const OY = lerp(oy(A),oy(B),te);
+    const ringK = (ringish(A) && ringish(B) ? 1 : 0)*st.mk;
+    const ringAng = Math.atan2(-st.my*2/(2*MN/H) - OY, st.mx*2/(2*MN/W));
     if(P) draw({ time, t, A, B,
       pitch: lerp(va[0],vb[0],te) + st.my*.1,
       yaw: lerp(yawOf(va),yawOf(vb),te) + st.mx*.2,
-      scale: lerp(sc(A),sc(B),te), oy: lerp(oy(A),oy(B),te), cool: lerp(COOL[A],COOL[B],te) });
+      scale: lerp(sc(A),sc(B),te), oy: OY, cool: lerp(COOL[A],COOL[B],te), ringK, ringAng });
     tints[0].style.opacity = lerp(COOL[A],COOL[B],te); tints[1].style.opacity = lerp(WARM[A],WARM[B],te);
     paintText(f);
     if(f>1.6 && f<3.5) placeLabels(lerp(va[0],vb[0],te) + st.my*.1, lerp(yawOf(va),yawOf(vb),te) + st.mx*.2, lerp(sc(A),sc(B),te));
+    // touching a system: alone it lights only itself; once connected, the whole business answers
+    let h=-1;
+    if(f>1.8 && f<3.3 && (st.mk>.5 || now-st.touchT<2500))
+      boxes.forEach((b,i)=>{ if(b && Math.hypot(st.px-b.x, st.py-b.y) < b.r) h=i; });
+    if(h!==hov){
+      hov=h; if(h>=0){ pulseBox=h; pulseT0=time; }
+      sysItems.forEach((li,i)=>li.classList.toggle('on', i===h));
+      document.documentElement.style.cursor = h>=0 ? 'pointer' : '';
+    }
+    if(st.click){ if(hov>=0){ pulseBox=hov; pulseT0=time; } st.click=false; }
+    if(f>2.85 && f<3.25 && hov<0 && time-pulseT0>4.5){ pulseBox=Math.floor(R()*5); pulseT0=time; }   // the bridge shows how it works
+    for(let i=0;i<5;i++) hovS[i] += ((i===hov?1:0)-hovS[i])*.12;
   }
   function placeLabels(pitch, yaw, scale){
     const cy=Math.cos(yaw), sy=Math.sin(yaw), cx=Math.cos(pitch), sx=Math.sin(pitch);
@@ -439,6 +479,8 @@ void main(){
       [y,z]=[cx*y-sx*z, sx*y+cx*z];
       const d=3.2-z, X=(x/d)*(2*MN/W), Y=(y/d)*(2*MN/H);
       li.style.left=((X+1)/2*W)+'px'; li.style.top=((1-Y)/2*H)+'px';
+      const cyy = (.3*scale*cx)/d*(2*MN/H);                               // centre sits .3 above the label
+      boxes[i] = {x:(X+1)/2*W, y:(1-(Y+cyy))/2*H, r:.22*scale*MN/d};
     });
   }
 
