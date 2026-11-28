@@ -65,11 +65,11 @@
          text-align:center;font-weight:300;font-size:clamp(1.4rem,1.1rem + 1vw,2.1rem);line-height:1.3;
          color:var(--light);text-wrap:balance;opacity:0;visibility:hidden;pointer-events:none}
   .sys{position:fixed;left:0;top:0;margin:0;list-style:none;pointer-events:none;opacity:0;visibility:hidden}
-  .sys li{position:absolute;left:0;top:0;will-change:transform;transform:translate(-50%,0);white-space:nowrap;font-size:clamp(.72rem,.68rem + .2vw,.9rem);
-          letter-spacing:.04em;color:var(--quiet)}
-  .sys li{transition:color .4s}
-  .sys li.on{color:var(--light)}
-  .sys li::after{content:"";position:absolute;left:0;right:0;bottom:-.35em;height:1px;background:var(--ember);transform:scaleX(0);transition:transform .5s}
+  .sys li{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap;font-style:italic;font-weight:300;
+          font-size:clamp(.9rem,.82rem + .3vw,1.12rem);line-height:1;letter-spacing:.01em;color:rgba(200,210,230,.55);transition:color 1.2s ease}
+  .sys.warm li{color:rgba(240,206,160,.62)}
+  .sys li.on{color:var(--light);transition-duration:.3s}
+  .sys li::after{content:"";position:absolute;left:0;right:0;bottom:-.3em;height:1px;background:var(--ember);transform:scaleX(0);transform-origin:100% 50%;transition:transform .5s}
   .sys li.on::after{transform:scaleX(1)}
   .track{position:relative}
   main{position:relative;z-index:1}
@@ -92,7 +92,7 @@
     .rail{display:none}
     .track{height:240vh}
     .story{top:64%}
-    .sys li{font-size:.62rem;letter-spacing:0}
+    .sys li{font-size:.8rem;letter-spacing:0}
   }
   @media (prefers-reduced-motion:reduce){
     #hero .mark,#hero .under,#hero .contact,.cue,#finale.glint .mark{animation:none;opacity:1}
@@ -136,20 +136,13 @@
 attribute vec4 r;      // four random numbers per particle
 attribute float s;     // one more
 uniform float uTime, uT, uA, uB, uYaw, uPitch, uScale, uPx, uAlpha, uFocus;
-uniform float uHov[5], uPulseBox, uPulseT, uRingAng, uRingK;
+uniform float uHov[5], uPulseBox, uPulseT, uRingAng, uRingK, uRowX, uRowY;
 uniform vec2 uSc, uOff, uMouse;
 uniform float uAspect, uMouseK;
 varying float vAcc, vA;
 const float TAU = 6.2831853;
 float h1(float n){ return fract(sin(n)*43758.5453); }
 vec3 h3(float n){ return fract(sin(vec3(n, n+1.31, n+2.77))*vec3(43758.5453, 22578.1459, 19642.349)); }
-vec3 boxC(float i){ return vec3((i-2.)*.52, 0., 0.); }
-vec3 edge(vec3 C, float hs){
-  float e = floor(r.y*12.), t = r.z*2.-1., a = mod(e,4.);
-  float sx = mod(a,2.)*2.-1., sy = floor(a/2.)*2.-1.;
-  vec3 q = e<4. ? vec3(t,sx,sy) : (e<8. ? vec3(sx,t,sy) : vec3(sx,sy,t));
-  return C + q*hs;
-}
 
 // the ring: still at the start, alive at the end
 void ringP(float alive, out vec3 p, out float acc, out float br){
@@ -186,7 +179,7 @@ void ringP(float alive, out vec3 p, out float acc, out float br){
 // how work runs today: everything presses toward one narrow gate, and only a trickle gets through
 // A process: a line with four steps that work moves through.
 float stepX(float k){ return -.75 + .5*k; }
-const float ROWY = .23, ROWS = .82;                                    // five businesses, stacked
+const float ROWS = .82;                                    // five businesses, stacked
 void pipe(float autom, float row, float u0, out vec3 p, out float acc, out float br){
   acc = 0.;
   if(r.w < .07){                                                       // the line the work travels
@@ -225,12 +218,12 @@ void jamP(out vec3 p, out float acc, out float br){ pipe(0., -1., r.x, p, acc, b
 // every kind of business, held back the same way
 void silosP(out vec3 p, out float acc, out float br){
   float i = floor(r.x*5.); pipe(0., i, fract(r.x*5.), p, acc, br);
-  p = p*ROWS + vec3(0., (2.-i)*ROWY, 0.);
+  p = p*ROWS + vec3(uRowX, (2.-i)*uRowY, 0.);
 }
 // what we build: every step automated, in every business
 void flowP(out vec3 p, out float acc, out float br){
   float i = floor(r.x*5.); pipe(1., i, fract(r.x*5.), p, acc, br);
-  p = p*ROWS + vec3(0., (2.-i)*ROWY, 0.);
+  p = p*ROWS + vec3(uRowX, (2.-i)*uRowY, 0.);
 }
 void cloudP(out vec3 p, out float acc, out float br){
   p = (r.xyz-.5)*vec3(3.,2.,2.) + vec3(sin(uTime*.3+s*40.), sin(uTime*.25+s*57.), 0.)*.03;
@@ -336,7 +329,7 @@ void main(){
   const hero = document.getElementById('hero'), finale = document.getElementById('finale');
   const rail = document.querySelector('.rail'), railItems = [...rail.children];
   const lines = [...document.querySelectorAll('.story')], sys = document.querySelector('.sys'), sysItems = [...sys.children];
-  // scenes: 0 the ring, 1 work stuck at a bottleneck, 2 systems that don't talk, 3 connected by intelligence, 4 the ring, alive (5 is the intro dust)
+  // scenes: 0 the ring, 1 one process jammed by hand, 2 every business jammed the same way, 3 every step automated, 4 the ring, alive (5 is the intro dust)
   const SEQ = [0, 1, 2, 3, 4], LAST = SEQ.length-1, CLOUD = 5;
   const ss = (a,b,x) => { const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
   const lerp = (a,b,t) => a+(b-a)*t;
@@ -361,7 +354,7 @@ void main(){
   function rnd(n){ const a=new Float32Array(n); for(let i=0;i<n;i++) a[i]=R(); return a; }
   if(gl){
     try{
-      P = program('vs', ['uTime','uT','uA','uB','uYaw','uPitch','uScale','uPx','uAlpha','uFocus','uSc','uOff','uMouse','uAspect','uMouseK','uCool','uHov','uPulseBox','uPulseT','uRingAng','uRingK']);
+      P = program('vs', ['uTime','uT','uA','uB','uYaw','uPitch','uScale','uPx','uAlpha','uFocus','uSc','uOff','uMouse','uAspect','uMouseK','uCool','uHov','uPulseBox','uPulseT','uRingAng','uRingK','uRowX','uRowY']);
       P.attr = [[gl.getAttribLocation(P.p,'r'), vbo(rnd(N*4)), 4], [gl.getAttribLocation(P.p,'s'), vbo(rnd(N)), 1]];
       S = program('vs-star', ['uSc','uYaw','uPitch','uPx','uTime','uCool']);
       Q = program('vs-q', ['uTex','uTx','uBloom','uTime','uNeb','uWarm','uHalo','uMN','uC'], 'fs-q');
@@ -379,7 +372,13 @@ void main(){
     for(const [loc] of prog.attr) gl.disableVertexAttribArray(loc);
   }
 
-  let W,H,MN,dpr,mobile;
+  let W,H,MN,dpr,mobile,rowX=0,rowY=.23;
+  const LGAP=()=>mobile?11:20, HALF=1.3*.82;
+  function fitRows(){
+    const lw=Math.max(...sysItems.map(li=>li.offsetWidth)), k=MN/3.2*(mobile?.95:1), edge=mobile?14:28;
+    rowY = mobile ? .23*Math.min(1.45, Math.max(1, H/W*.68)) : .23;
+    rowX=Math.max((lw+LGAP())/2, edge + lw + LGAP() + HALF*k - W/2)/k;
+  }
   const Q_DPR=[2,1.5,1.15], Q_N=[1,.85,.65]; let qual=(innerWidth<760||devicePixelRatio>2.5)?1:0, qn=0, qs=0, vsync=1e9;
   function resize(){
     W=innerWidth; H=innerHeight; MN=Math.min(W,H); mobile = W/H<=.75 || W<760;
@@ -396,9 +395,11 @@ void main(){
       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,glowTex,0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
+    fitRows();
     if(reduce) render(performance.now());
   }
   addEventListener('resize', resize);
+  if(document.fonts) document.fonts.ready.then(fitRows);
 
   function particles(v, px, alpha, frac=1){
     gl.useProgram(P.p); const u=P.u;
@@ -409,7 +410,7 @@ void main(){
     gl.uniform2f(u.uMouse, st.mx*2, -st.my*2); gl.uniform1f(u.uAspect, W/H); gl.uniform1f(u.uMouseK, st.mk);
     gl.uniform1f(u.uCool, v.cool);
     gl.uniform1fv(u.uHov, hovS); gl.uniform1f(u.uPulseBox, pulseBox); gl.uniform1f(u.uPulseT, v.time-pulseT0);
-    gl.uniform1f(u.uRingAng, v.ringAng); gl.uniform1f(u.uRingK, v.ringK);
+    gl.uniform1f(u.uRingAng, v.ringAng); gl.uniform1f(u.uRingK, v.ringK); gl.uniform1f(u.uRowX, rowX); gl.uniform1f(u.uRowY, rowY);
     drawWith(P, Math.floor(N*Q_N[qual]*frac));
   }
   function draw(v){
@@ -453,6 +454,7 @@ void main(){
       put(el,'opacity',op(o)); put(el,'visibility',o>0?'visible':'hidden'); });
     const so=ss(1.72,1.95,f)*(1-ss(3.3,3.42,f));
     put(sys,'opacity',op(so)); put(sys,'visibility',so>0?'visible':'hidden');
+    sys.classList.toggle('warm', f>2.5);
     const cur=Math.round(f);
     railItems.forEach((li,k)=>li.classList.toggle('on', k+1===cur));
   }
@@ -497,10 +499,10 @@ void main(){
     const proj=(x,y)=>{ let z=0; [x,z]=[cy*x+sy*z, -sy*x+cy*z]; [y,z]=[cx*y-sx*z, sx*y+cx*z];
       const d=3.2-z; return [((x/d)*(2*MN/W)+1)/2*W, (1-(y/d)*(2*MN/H))/2*H]; };
     sysItems.forEach((li,i)=>{
-      const yr=(2-i)*.23*scale, x0=-1.3*.82*scale, x1=1.3*.82*scale;
-      const [lx,ly]=proj(x0, yr+.04*scale), [ax,ay]=proj(x0, yr), [bx,by]=proj(x1, yr);
-      put(li,'transform',`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translate(0,-100%)`);
-      boxes[i] = {x0:Math.min(ax,bx), x1:Math.max(ax,bx), y:(ay+by)/2, h:Math.abs(proj(0,.115*scale)[1]-proj(0,0)[1])};
+      const yr=(2-i)*rowY*scale, x0=(rowX-HALF)*scale, x1=(rowX+HALF)*scale;
+      const [ax,ay]=proj(x0, yr), [bx,by]=proj(x1, yr);
+      put(li,'transform',`translate3d(${(ax-LGAP()).toFixed(1)}px,${ay.toFixed(1)}px,0) translate(-100%,-50%)`);
+      boxes[i] = {x0:Math.min(ax,bx)-LGAP()-li.offsetWidth, x1:Math.max(ax,bx), y:(ay+by)/2, h:Math.abs(proj(0,rowY*.5*scale)[1]-proj(0,0)[1])};
     });
   }
 
