@@ -7,10 +7,16 @@
 <meta name="description" content="Kalpantara builds products that automate the repetitive work slowing businesses down. Seconds, not days. Right first time. A fraction of the cost.">
 <meta name="theme-color" content="#06070a">
 <meta property="og:title" content="Kalpantara">
-<meta property="og:description" content="Between one age and the next. Most businesses still run on processes built for the last one.">
+<meta property="og:description" content="Between one age and the next. The next age starts here.">
+<meta property="og:image" content="https://kalpantara.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kalpantara: a ring of light, lit gold on one edge, above the name.">
 <meta property="og:url" content="https://kalpantara.com/">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap">
@@ -30,7 +36,7 @@
   body{font-family:"Newsreader",Georgia,serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
   body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
        background:radial-gradient(ellipse 70% 60% at 55% 45%,#0d0e13 0%,var(--space) 70%)}
-  .track{height:280vh}
+  .track{position:relative;height:280vh}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block;transform:translateZ(0)}
   .tint{position:fixed;inset:0;pointer-events:none;opacity:0;will-change:opacity}
   .tint.cold{background:radial-gradient(ellipse 75% 55% at 45% 50%,rgba(84,112,160,.2),transparent 70%)}
@@ -71,9 +77,7 @@
   .sys li.on{color:var(--light);transition-duration:.3s}
   .sys li::after{content:"";position:absolute;left:0;right:0;bottom:-.3em;height:1px;background:var(--ember);transform:scaleX(0);transform-origin:100% 50%;transition:transform .5s}
   .sys li.on::after{transform:scaleX(1)}
-  .track{position:relative}
   main{position:relative;z-index:1}
-  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .rail{position:fixed;right:clamp(1.2rem,3vw,2.6rem);top:50%;transform:translateY(-50%);list-style:none;
         display:flex;flex-direction:column;gap:.95rem;opacity:0;pointer-events:none;font-variant-numeric:lining-nums tabular-nums}
   .rail li{display:flex;justify-content:flex-end;padding:.45rem 0 .45rem 1.2rem;margin:-.45rem 0;cursor:pointer}
@@ -175,8 +179,6 @@ void ringP(float alive, out vec3 p, out float acc, out float br){
   float g = uRingK*pow(max(0., cos(th - uRingAng)), 36.);                 // and one that follows the visitor
   br += 1.8*g; acc = max(acc, .7*g);
 }
-// how work runs today: cards that shuffle, stop and start, and go nowhere
-// how work runs today: everything presses toward one narrow gate, and only a trickle gets through
 // A process: a line with four steps that work moves through.
 float stepX(float k){ return -.75 + .5*k; }
 const float ROWS = .82;                                    // five businesses, stacked
@@ -273,7 +275,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uTex; uniform vec2 uTx; uniform float uBloom; varying vec2 vUv;
-uniform float uTime, uNeb, uWarm, uHalo, uMN; uniform vec3 uC;
+uniform float uNeb, uWarm, uHalo, uMN; uniform vec3 uC;
 vec3 space(){                                                          // the light around the eclipse
   vec2 q = (gl_FragCoord.xy - uC.xy)/uMN;
   float rad = length(q)/(uC.z/uMN);
@@ -335,10 +337,10 @@ void main(){
   const lerp = (a,b,t) => a+(b-a)*t;
   const R = Math.random;
   const N = innerWidth < 760 ? 14000 : 24000, NS = 1400;
-  // how the camera holds each scene: [pitch, yaw, sway, scale]
   const COOL = [0, 1, .9, .1, 0, .3], WARM = [0, 0, 0, .75, 1, 0];
   const tints = [...document.querySelectorAll('.tint')];
   const NEB = [1, .4, .4, .5, 1, 1], HALO = [1, 0, 0, 0, 1, 1];
+  // how the camera holds each scene: [pitch, yaw, sway, scale]
   const VIEW = [[0,0,0,1], [.05,.16,.06,1], [.06,-.14,.06,1], [.06,.12,.06,1], [0,0,0,1.02], [0,0,0,1]];
 
   let P=null, S=null, Q=null, glowTex=null, glowFB=null, gw=0, gh=0;
@@ -357,7 +359,7 @@ void main(){
       P = program('vs', ['uTime','uT','uA','uB','uYaw','uPitch','uScale','uPx','uAlpha','uFocus','uSc','uOff','uMouse','uAspect','uMouseK','uCool','uHov','uPulseBox','uPulseT','uRingAng','uRingK','uRowX','uRowY']);
       P.attr = [[gl.getAttribLocation(P.p,'r'), vbo(rnd(N*4)), 4], [gl.getAttribLocation(P.p,'s'), vbo(rnd(N)), 1]];
       S = program('vs-star', ['uSc','uYaw','uPitch','uPx','uTime','uCool']);
-      Q = program('vs-q', ['uTex','uTx','uBloom','uTime','uNeb','uWarm','uHalo','uMN','uC'], 'fs-q');
+      Q = program('vs-q', ['uTex','uTx','uBloom','uNeb','uWarm','uHalo','uMN','uC'], 'fs-q');
       Q.attr = [[gl.getAttribLocation(Q.p,'q'), vbo(new Float32Array([-1,-1, 1,-1, -1,1, 1,1])), 2]];
       glowTex = gl.createTexture(); glowFB = gl.createFramebuffer();
       const sp=new Float32Array(NS*3); for(let i=0;i<NS;i++){ sp[i*3]=(R()-.5)*14; sp[i*3+1]=(R()-.5)*9; sp[i*3+2]=-3-R()*7; }
@@ -426,7 +428,7 @@ void main(){
     particles(v, px, al);
     gl.useProgram(Q.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glowTex);
     gl.uniform1i(Q.u.uTex, 0); gl.uniform2f(Q.u.uTx, 1.5/gw, 1.5/gh); gl.uniform1f(Q.u.uBloom, .5);
-    gl.uniform1f(Q.u.uTime, v.time); gl.uniform1f(Q.u.uNeb, v.neb); gl.uniform1f(Q.u.uWarm, v.warm); gl.uniform1f(Q.u.uHalo, v.halo);
+    gl.uniform1f(Q.u.uNeb, v.neb); gl.uniform1f(Q.u.uWarm, v.warm); gl.uniform1f(Q.u.uHalo, v.halo);
     gl.uniform1f(Q.u.uMN, MN*dpr); gl.uniform3f(Q.u.uC, cv.width/2, cv.height/2*(1 + v.oy*2*MN/H), v.scale*MN*dpr/3.2);
     drawWith(Q, 4, gl.TRIANGLE_STRIP);
   }

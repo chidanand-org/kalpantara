@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="space" cx="50%" cy="48%" r="60%"><stop offset="0" stop-color="#11131a"/><stop offset="1" stop-color="#06070a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="cool" cx="256" cy="256" r="250" gradientUnits="userSpaceOnUse">
+      <stop offset=".55" stop-color="#9fb2d8" stop-opacity="0"/><stop offset=".6" stop-color="#9fb2d8" stop-opacity=".30"/>
+      <stop offset=".72" stop-color="#6f84b0" stop-opacity=".10"/><stop offset="1" stop-color="#6f84b0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="warm" cx="393.4" cy="201.1" r="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd9a8" stop-opacity=".75"/><stop offset=".22" stop-color="#f2a65a" stop-opacity=".3"/>
+      <stop offset=".42" stop-color="#f2a65a" stop-opacity=".08"/><stop offset=".54" stop-color="#f2a65a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bead" cx="393.4" cy="201.1" r="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fffaf0"/><stop offset=".12" stop-color="#ffe6c2" stop-opacity=".95"/>
+      <stop offset=".35" stop-color="#ffb35c" stop-opacity=".35"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ringG" x1="118.6" y1="310.9" x2="393.4" y2="201.1" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c9d4ea"/><stop offset=".55" stop-color="#efece6"/><stop offset="1" stop-color="#ffd9a8"/></linearGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8e2d6"/><stop offset="1" stop-color="#e8e2d6" stop-opacity="0"/></linearGradient>
+    <linearGradient id="flareH" x1="0" x2="1"><stop offset="0" stop-color="#ffcf96" stop-opacity="0"/><stop offset=".5" stop-color="#fff1dc"/><stop offset="1" stop-color="#ffcf96" stop-opacity="0"/></linearGradient>
+    <linearGradient id="flareV" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffcf96" stop-opacity="0"/><stop offset=".5" stop-color="#fff1dc"/><stop offset="1" stop-color="#ffcf96" stop-opacity="0"/></linearGradient>
+    <mask id="out"><rect width="512" height="512" fill="#fff"/><circle cx="256" cy="256" r="146" fill="#000"/></mask>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#06070a"/><rect width="512" height="512" fill="url(#space)" rx="112"/>
+  <g mask="url(#out)">
+    <circle cx="256" cy="256" r="250" fill="url(#cool)"/>
+    <circle cx="393.4" cy="201.1" r="210" fill="url(#warm)"/>
+    <circle cx="256" cy="256" r="148" fill="none" stroke="#dfe6f5" stroke-width="22" opacity=".3" filter="url(#soft)"/>
+  </g>
+  <circle cx="256" cy="256" r="148" fill="none" stroke="url(#ringG)" stroke-width="5"/>
+  <circle cx="393.4" cy="201.1" r="64" fill="url(#bead)"/>
+  <rect x="315.4" y="199.9" width="156" height="2.4" fill="url(#flareH)" opacity=".85"/>
+  <rect x="392.4" y="157.1" width="2" height="88" fill="url(#flareV)" opacity=".6"/>
+  <circle cx="393.4" cy="201.1" r="7.5" fill="#fffaf0"/>
+</svg>

@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <radialGradient id="c" cx="50%" cy="50%" r="50%">
-      <stop offset=".52" stop-color="#070614" stop-opacity="0"/>
-      <stop offset=".62" stop-color="#ffb35c" stop-opacity=".9"/>
-      <stop offset=".74" stop-color="#6c4bff" stop-opacity=".55"/>
-      <stop offset="1" stop-color="#070614" stop-opacity="0"/>
-    </radialGradient>
+    <radialGradient id="h" cx="32" cy="32" r="31" gradientUnits="userSpaceOnUse">
+      <stop offset=".6" stop-color="#9fb2d8" stop-opacity="0"/><stop offset=".68" stop-color="#9fb2d8" stop-opacity=".35"/><stop offset="1" stop-color="#9fb2d8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="w" cx="48" cy="24.4" r="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff4e0"/><stop offset=".2" stop-color="#ffc98a" stop-opacity=".8"/><stop offset="1" stop-color="#f2a65a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="r" x1="14" y1="40" x2="48" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c9d4ea"/><stop offset=".55" stop-color="#efece6"/><stop offset="1" stop-color="#ffd9a8"/></linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#070614"/>
-  <circle cx="32" cy="32" r="30" fill="url(#c)"/>
-  <circle cx="32" cy="32" r="18.6" fill="none" stroke="#fff4e6" stroke-width="1.6"/>
+  <rect width="64" height="64" rx="14" fill="#06070a"/>
+  <circle cx="32" cy="32" r="31" fill="url(#h)"/>
+  <circle cx="48" cy="24.4" r="18" fill="url(#w)"/>
+  <circle cx="32" cy="32" r="18" fill="#06070a" stroke="url(#r)" stroke-width="2.6"/>
+  <circle cx="48.6" cy="25.3" r="2.6" fill="#fffaf0"/>
 </svg>
